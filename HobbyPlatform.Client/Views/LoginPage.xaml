@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.LoginPage"
+             Title="Вхід"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#FAF8F5">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="28,48,28,32" Spacing="18" VerticalOptions="Center">
+
+            <Label Text="Hobby"
+                   FontSize="34"
+                   FontAttributes="Bold"
+                   TextColor="#1B4332"
+                   HorizontalTextAlignment="Center" />
+
+            <Label Text="Увійдіть, щоб зберегти профіль і підбір хобі"
+                   FontSize="14"
+                   TextColor="#7A7A7A"
+                   HorizontalTextAlignment="Center" />
+
+            <Border BackgroundColor="#FFFFFF"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="18"
+                    Margin="0,12,0,0">
+                <VerticalStackLayout Spacing="14">
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Email" TextColor="#8EAA98" FontSize="12" />
+                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                            <Entry x:Name="EmailEntry"
+                                   Placeholder="you@email.com"
+                                   PlaceholderColor="#5E7A68"
+                                   TextColor="#E7F2EB"
+                                   Keyboard="Email"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Пароль" TextColor="#8EAA98" FontSize="12" />
+                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                            <Entry x:Name="PasswordEntry"
+                                   Placeholder="Ваш пароль"
+                                   PlaceholderColor="#5E7A68"
+                                   TextColor="#E7F2EB"
+                                   IsPassword="True"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="ErrorLabel"
+                           TextColor="#E07A5F"
+                           FontSize="13"
+                           IsVisible="False" />
+
+                    <Button x:Name="LoginButton"
+                            Text="Увійти"
+                            Clicked="OnLoginClicked"
+                            BackgroundColor="#2F6B4F"
+                            TextColor="#E7F2EB"
+                            CornerRadius="10"
+                            HeightRequest="48"
+                            FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Немає акаунта? Зареєструватися"
+                    Clicked="OnRegisterClicked"
+                    BackgroundColor="Transparent"
+                    TextColor="#A7CDB6"
+                    FontAttributes="Bold" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

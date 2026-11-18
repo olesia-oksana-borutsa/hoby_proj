@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             x:Class="HobbyPlatform.Client.Views.HobbyDetailPage"
+             Title="Курс"
+             BackgroundColor="#FAF8F5"
+             Shell.NavBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+            <Border StrokeShape="RoundRectangle 18" StrokeThickness="0" BackgroundColor="#FFFFFF">
+                <Grid RowDefinitions="220,Auto">
+                    <Image x:Name="CoverImage" Grid.Row="0" Aspect="AspectFill" />
+                    <VerticalStackLayout Grid.Row="1" Padding="16" Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label x:Name="TitleLabel" FontSize="24" FontAttributes="Bold" TextColor="#222222" />
+                            <Button x:Name="EditButton" Grid.Column="1" Text="Редагувати"
+                                    Clicked="OnEditClicked" BackgroundColor="#C86D51" TextColor="White"
+                                    IsVisible="False" CornerRadius="10" />
+                        </Grid>
+                        <HorizontalStackLayout Spacing="8">
+                            <Border BackgroundColor="#C86D51" StrokeThickness="0" Padding="9,4" StrokeShape="RoundRectangle 8">
+                                <Label x:Name="CategoryLabel" TextColor="White" FontSize="12" />
+                            </Border>
+                            <Border BackgroundColor="#C86D51" StrokeThickness="0" Padding="9,4" StrokeShape="RoundRectangle 8">
+                                <Label x:Name="DifficultyLabel" TextColor="White" FontSize="12" />
+                            </Border>
+                        </HorizontalStackLayout>
+                        <Label x:Name="AuthorLabel" TextColor="#7A7A7A" FontSize="12" />
+                        <Label x:Name="RatingLabel" Text="Рейтинг: 0.0 ★" TextColor="#C86D51"
+                               FontAttributes="Bold" />
+                        <HorizontalStackLayout x:Name="RatingButtons" Spacing="6">
+                            <Button Text="1" Clicked="OnRatingClicked" WidthRequest="42" HeightRequest="42"
+                                    BackgroundColor="#C86D51" TextColor="White" />
+                            <Button Text="2" Clicked="OnRatingClicked" WidthRequest="42" HeightRequest="42"
+                                    BackgroundColor="#C86D51" TextColor="White" />
+                            <Button Text="3" Clicked="OnRatingClicked" WidthRequest="42" HeightRequest="42"
+                                    BackgroundColor="#C86D51" TextColor="White" />
+                            <Button Text="4" Clicked="OnRatingClicked" WidthRequest="42" HeightRequest="42"
+                                    BackgroundColor="#C86D51" TextColor="White" />
+                            <Button Text="5" Clicked="OnRatingClicked" WidthRequest="42" HeightRequest="42"
+                                    BackgroundColor="#C86D51" TextColor="White" />
+                        </HorizontalStackLayout>
+                        <Button x:Name="FavoriteButton" Text="♡ В обране" Clicked="OnFavoriteClicked"
+                                BackgroundColor="#FFFFFF" TextColor="#C86D51" BorderColor="#C86D51" BorderWidth="1" />
+                        <Label x:Name="DescriptionLabel" TextColor="#222222" LineBreakMode="WordWrap" />
+                        <Button x:Name="SubscribeButton" Text="Зголоситися / Підписатися на курс"
+                                Clicked="OnSubscribeClicked" BackgroundColor="#1B4332" TextColor="White"
+                                HeightRequest="48" CornerRadius="12" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <Label Text="Кроки курсу" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
+            <CollectionView x:Name="StepsCollectionView">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,0,10" Padding="14" StrokeShape="RoundRectangle 14"
+                                StrokeThickness="0" BackgroundColor="#FFFFFF">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Label Text="{Binding OrderIndex, StringFormat='{0}'}" FontAttributes="Bold"
+                                           TextColor="#C86D51" VerticalOptions="Start" Margin="0,2,10,0" />
+                                    <Label Grid.Column="1" Text="{Binding Title}" FontSize="17"
+                                           FontAttributes="Bold" TextColor="#222222" />
+                                    <Border Grid.Column="2" BackgroundColor="#C86D51" Padding="7,3"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 8">
+                                        <Label Text="{Binding XpReward, StringFormat='+{0} XP'}" TextColor="White" FontSize="11" />
+                                    </Border>
+                                </Grid>
+                                <Label Text="{Binding Description}" TextColor="#222222" />
+                                <Label Text="{Binding DetailedInstructions}" TextColor="#222222" />
+                                <toolkit:MediaElement Source="{Binding MediaUrl}"
+                                                      ShouldShowPlaybackControls="True"
+                                                      ShouldAutoPlay="False"
+                                                      HeightRequest="220" />
+                                <HorizontalStackLayout>
+                                    <CheckBox Color="#1B4332" CheckedChanged="OnStepChecked" />
+                                    <Label Text="Виконано (+50 XP)" TextColor="#C86D51"
+                                           FontAttributes="Bold" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Border x:Name="FinalReportBlock" IsVisible="False" Padding="16" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Поділитися результатом" FontSize="18" FontAttributes="Bold" TextColor="#1B4332" />
+                    <Editor x:Name="FinalReportEditor" Placeholder="Підсумковий відгук про курс"
+                            PlaceholderColor="#7A7A7A" TextColor="#222222" BackgroundColor="#FFFFFF"
+                            AutoSize="TextChanges" MinimumHeightRequest="90" />
+                    <Button Text="Додати фото/відео роботи" Clicked="OnFinalMediaClicked"
+                            BackgroundColor="#C86D51" TextColor="White" />
+                    <Button Text="Опублікувати фінальний звіт" Clicked="OnFinalReportClicked"
+                            BackgroundColor="#1B4332" TextColor="White" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Коментарі та відгуки" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
+            <CollectionView x:Name="CommentsCollectionView" HeightRequest="220">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,0,8" Padding="12" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding AuthorName}" FontAttributes="Bold" TextColor="#222222" />
+                                <Label Text="{Binding Text}" TextColor="#222222" />
+                                <Button Text="Редагувати" Clicked="OnEditCommentClicked"
+                                        BackgroundColor="Transparent" TextColor="#C86D51"
+                                        HorizontalOptions="End" FontSize="12" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+            <Editor x:Name="CommentEditor" Placeholder="Залишити відгук або поставити питання автору"
+                    PlaceholderColor="#7A7A7A" TextColor="#222222" BackgroundColor="#FFFFFF"
+                    AutoSize="TextChanges" MinimumHeightRequest="96" />
+            <HorizontalStackLayout>
+                <CheckBox x:Name="QuestionCheckBox" Color="#C86D51" />
+                <Label Text="Питання автору" TextColor="#222222" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Button Text="Надіслати" Clicked="OnCommentClicked" BackgroundColor="#C86D51"
+                    TextColor="White" CornerRadius="12" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

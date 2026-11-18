@@ -1,0 +1,6 @@
+@HobbyPlatform.API_HostAddress = http://localhost:5210
+
+GET {{HobbyPlatform.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

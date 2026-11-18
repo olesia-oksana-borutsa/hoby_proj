@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.RegisterPage"
+             Title="Реєстрація"
+             BackgroundColor="#FAF8F5">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="28,24,28,32" Spacing="18">
+
+            <Label Text="Створити акаунт"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   TextColor="#1B4332" />
+
+            <Label Text="Ім'я, email і пароль достатньо, щоб почати"
+                   FontSize="14"
+                   TextColor="#8EAA98" />
+
+            <Border BackgroundColor="#173328"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="18">
+                <VerticalStackLayout Spacing="14">
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Ім'я" TextColor="#8EAA98" FontSize="12" />
+                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                            <Entry x:Name="NameEntry"
+                                   Placeholder="Як до вас звертатися"
+                                   PlaceholderColor="#5E7A68"
+                                   TextColor="#E7F2EB"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Email" TextColor="#8EAA98" FontSize="12" />
+                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                            <Entry x:Name="EmailEntry"
+                                   Placeholder="you@email.com"
+                                   PlaceholderColor="#5E7A68"
+                                   TextColor="#E7F2EB"
+                                   Keyboard="Email"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Пароль" TextColor="#8EAA98" FontSize="12" />
+                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                            <Entry x:Name="PasswordEntry"
+                                   Placeholder="Мінімум 4 символи"
+                                   PlaceholderColor="#5E7A68"
+                                   TextColor="#E7F2EB"
+                                   IsPassword="True"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Повторіть пароль" TextColor="#8EAA98" FontSize="12" />
+                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                            <Entry x:Name="ConfirmEntry"
+                                   Placeholder="Ще раз"
+                                   PlaceholderColor="#5E7A68"
+                                   TextColor="#E7F2EB"
+                                   IsPassword="True"
+                                   BackgroundColor="Transparent" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="ErrorLabel"
+                           TextColor="#E07A5F"
+                           FontSize="13"
+                           IsVisible="False" />
+
+                    <Button x:Name="RegisterButton"
+                            Text="Зареєструватися"
+                            Clicked="OnRegisterClicked"
+                            BackgroundColor="#2F6B4F"
+                            TextColor="#E7F2EB"
+                            CornerRadius="10"
+                            HeightRequest="48"
+                            FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="HobbyPlatform.Client.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:HobbyPlatform.Client"
+    xmlns:views="clr-namespace:HobbyPlatform.Client.Views"
+    Shell.FlyoutBehavior="Disabled"
+    Shell.BackgroundColor="#FAF8F5"
+    Shell.ForegroundColor="#1B4332"
+    Shell.TitleColor="#1B4332"
+    Shell.TabBarBackgroundColor="#FFFFFF"
+    Shell.TabBarTitleColor="#1B4332"
+    Shell.TabBarUnselectedColor="#7A7A7A"
+    Title="HobbyPlatform">
+
+    <TabBar>
+        <Tab Title="Каталог">
+            <ShellContent ContentTemplate="{DataTemplate local:MainPage}" Route="MainPage" />
+        </Tab>
+        <Tab Title="Спільнота">
+            <ShellContent ContentTemplate="{DataTemplate views:CommunityPage}" Route="CommunityPage" />
+        </Tab>
+        <Tab Title="Onboarding">
+            <ShellContent ContentTemplate="{DataTemplate views:OnboardingPage}" Route="OnboardingPage" />
+        </Tab>
+        <Tab Title="Профіль">
+            <ShellContent ContentTemplate="{DataTemplate views:ProfilePage}" Route="ProfilePage" />
+        </Tab>
+    </TabBar>
+
+</Shell>

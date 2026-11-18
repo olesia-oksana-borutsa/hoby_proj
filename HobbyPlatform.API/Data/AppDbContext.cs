@@ -1,0 +1,40 @@
+using Microsoft.EntityFrameworkCore;
+using HobbyPlatform.Shared.Entities;
+
+namespace HobbyPlatform.API.Data;
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<UserEntity> Users => Set<UserEntity>();
+    public DbSet<HobbyEntity> Hobbies => Set<HobbyEntity>();
+    public DbSet<TaskEntity> Tasks => Set<TaskEntity>();
+    public DbSet<UserProgressEntity> UserProgresses => Set<UserProgressEntity>();
+    public DbSet<UserOnboardingEntity> UserOnboardings => Set<UserOnboardingEntity>();
+    public DbSet<UserMediaEntity> UserMedias { get; set; }
+    public DbSet<UserHobbySubscriptionEntity> HobbySubscriptions => Set<UserHobbySubscriptionEntity>();
+    public DbSet<HobbyCommentEntity> HobbyComments => Set<HobbyCommentEntity>();
+    public DbSet<UserFavoriteHobbyEntity> FavoriteHobbies => Set<UserFavoriteHobbyEntity>();
+    public DbSet<HobbyRatingEntity> HobbyRatings => Set<HobbyRatingEntity>();
+    public DbSet<UserProjectEntity> UserProjects => Set<UserProjectEntity>();
+    public DbSet<ProjectLikeEntity> ProjectLikes => Set<ProjectLikeEntity>();
+    public DbSet<ProjectCommentEntity> ProjectComments => Set<ProjectCommentEntity>();
+
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<UserEntity>()
+            .HasOne(u => u.Onboarding)
+            .WithOne(o => o.User)
+            .HasForeignKey<UserOnboardingEntity>(o => o.UserId);
+
+        modelBuilder.Entity<HobbyEntity>()
+            .HasMany(h => h.Tasks)
+            .WithOne(t => t.Hobby)
+            .HasForeignKey(t => t.HobbyId);
+    }
+}

@@ -1,0 +1,19 @@
+namespace HobbyPlatform.Shared.Entities;
+
+public class HobbyEntity
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Difficulty { get; set; } = "Beginner";
+    public decimal EstimatedMonthlyCost { get; set; }
+    public string Format { get; set; } = "Both";
+    public string ActivityType { get; set; } = "Calm";
+    public string? ImageUrl { get; set; }
+    public Guid AuthorId { get; set; }
+    public string? CoverImageUrl { get; set; }
+    public bool IsCourse { get; set; }
+
+    public ICollection<TaskEntity> Tasks { get; set; } = new List<TaskEntity>();
+}

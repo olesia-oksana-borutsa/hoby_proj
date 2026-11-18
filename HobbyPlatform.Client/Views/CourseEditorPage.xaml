@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.CourseEditorPage"
+             Title="Курс / майстерклас"
+             BackgroundColor="#FAF8F5"
+             Shell.NavBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+            <Label Text="Створити курс / майстерклас" FontSize="24" FontAttributes="Bold" TextColor="#1B4332" />
+
+            <Entry x:Name="TitleEntry" Placeholder="Назва курсу" BackgroundColor="#FFFFFF"
+                   TextColor="#222222" PlaceholderColor="#7A7A7A" />
+            <Editor x:Name="DescriptionEditor" Placeholder="Опис курсу" BackgroundColor="#FFFFFF"
+                    TextColor="#222222" PlaceholderColor="#7A7A7A" AutoSize="TextChanges" MinimumHeightRequest="100" />
+            <Picker x:Name="CategoryPicker" Title="Категорія" BackgroundColor="#FFFFFF"
+                    TextColor="#222222" TitleColor="#7A7A7A">
+                <Picker.Items>
+                    <x:String>Малювання та живопис</x:String>
+                    <x:String>Плетіння та рукоділля</x:String>
+                    <x:String>Писанкарство</x:String>
+                    <x:String>Музика та вокал</x:String>
+                    <x:String>Кераміка та ліплення</x:String>
+                    <x:String>Кулінарія та випічка</x:String>
+                    <x:String>3D-моделювання та дизайн</x:String>
+                    <x:String>Спорт та танці</x:String>
+                    <x:String>Садівництво</x:String>
+                    <x:String>Фотографія</x:String>
+                </Picker.Items>
+            </Picker>
+            <Picker x:Name="DifficultyPicker" Title="Складність" BackgroundColor="#FFFFFF"
+                    TextColor="#222222" TitleColor="#7A7A7A">
+                <Picker.Items>
+                    <x:String>Початковий</x:String>
+                    <x:String>Середній</x:String>
+                    <x:String>Просунутий</x:String>
+                </Picker.Items>
+            </Picker>
+            <Picker x:Name="FormatPicker" Title="Формат" BackgroundColor="#FFFFFF"
+                    TextColor="#222222" TitleColor="#7A7A7A">
+                <Picker.Items>
+                    <x:String>Онлайн</x:String>
+                    <x:String>Офлайн</x:String>
+                    <x:String>Індивідуально</x:String>
+                    <x:String>У групі</x:String>
+                </Picker.Items>
+            </Picker>
+            <Entry x:Name="CostEntry" Placeholder="Ціна / місяць" Keyboard="Numeric"
+                   BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
+
+            <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Обкладинка" FontAttributes="Bold" TextColor="#222222" />
+                    <Image x:Name="CoverPreview" HeightRequest="180" Aspect="AspectFill" />
+                    <Button Text="Обрати та завантажити фото" Clicked="OnCoverClicked"
+                            BackgroundColor="#C86D51" TextColor="White" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Кроки" FontSize="18" FontAttributes="Bold" TextColor="#1B4332" />
+            <Entry x:Name="StepTitleEntry" Placeholder="Назва кроку" BackgroundColor="#FFFFFF"
+                   TextColor="#222222" PlaceholderColor="#7A7A7A" />
+            <Editor x:Name="StepDescriptionEditor" Placeholder="Короткий опис кроку" BackgroundColor="#FFFFFF"
+                    TextColor="#222222" PlaceholderColor="#7A7A7A" AutoSize="TextChanges" />
+            <Editor x:Name="StepInstructionsEditor" Placeholder="Повна інструкція (видима після підписки)"
+                    BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A"
+                    AutoSize="TextChanges" MinimumHeightRequest="100" />
+            <Grid ColumnDefinitions="*,*">
+                <Button Text="Додати фото" Clicked="OnStepImageClicked" BackgroundColor="#1B4332"
+                        TextColor="White" Margin="0,0,5,0" />
+                <Button Grid.Column="1" Text="Додати відео" Clicked="OnStepVideoClicked"
+                        BackgroundColor="#C86D51" TextColor="White" Margin="5,0,0,0" />
+            </Grid>
+            <Button Text="Додати крок" Clicked="OnAddStepClicked" BackgroundColor="#1B4332"
+                    TextColor="White" />
+            <CollectionView x:Name="StepsCollectionView" HeightRequest="180">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="10" Margin="0,0,0,6" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF">
+                            <Label Text="{Binding Title}" TextColor="#222222" />
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Button x:Name="SaveButton" Text="Зберегти курс" Clicked="OnSaveClicked"
+                    BackgroundColor="#1B4332" TextColor="White" HeightRequest="52" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

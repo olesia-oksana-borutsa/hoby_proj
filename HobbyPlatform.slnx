@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="HobbyPlatform.API/HobbyPlatform.API.csproj" />
+  <Project Path="HobbyPlatform.Client/HobbyPlatform.Client.csproj" />
+  <Project Path="HobbyPlatform.Shared/HobbyPlatform.Shared.csproj" />
+</Solution>

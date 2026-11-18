@@ -1,0 +1,127 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.MainPage"
+             Title="Платформа Пошуку Хобі"
+             BackgroundColor="#FAF8F5">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="20">
+
+            <!-- Заголовок -->
+            <Label Text="Знайди своє нове хобі"
+                   FontSize="24" 
+                   FontAttributes="Bold" 
+                   TextColor="#222222" />
+
+            <!-- Пошуковий рядок (обгорнутий в Border для заокруглення) -->
+            <Border StrokeShape="RoundRectangle 10"
+                    StrokeThickness="0"
+                    BackgroundColor="White"
+                    Padding="2">
+                <SearchBar x:Name="HobbySearchBar"
+                           Placeholder="Пошук (наприклад: сопілка, малювання)..."
+                           SearchButtonPressed="OnSearchClicked"
+                           BackgroundColor="Transparent"
+                           TextColor="#222222"
+                           PlaceholderColor="#7A7A7A"/>
+            </Border>
+
+            <Button Text="Оновити каталог"
+                    Clicked="OnLoadHobbiesClicked"
+                    BackgroundColor="#1B4332"
+                    TextColor="White"
+                    CornerRadius="10"/>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Picker x:Name="CategoryFilterPicker" Title="Категорія" BackgroundColor="#FFFFFF"
+                        TextColor="#222222" TitleColor="#7A7A7A" SelectedIndexChanged="OnFilterChanged">
+                    <Picker.Items>
+                        <x:String>Усі категорії</x:String>
+                        <x:String>Малювання та живопис</x:String>
+                        <x:String>Плетіння та рукоділля</x:String>
+                        <x:String>Писанкарство</x:String>
+                        <x:String>Музика та вокал</x:String>
+                        <x:String>Кераміка та ліплення</x:String>
+                        <x:String>Кулінарія та випічка</x:String>
+                        <x:String>3D-моделювання та дизайн</x:String>
+                        <x:String>Спорт та танці</x:String>
+                        <x:String>Садівництво</x:String>
+                        <x:String>Фотографія</x:String>
+                    </Picker.Items>
+                </Picker>
+                <Picker x:Name="DifficultyFilterPicker" Grid.Column="1" Title="Складність"
+                        BackgroundColor="#FFFFFF" TextColor="#222222" TitleColor="#7A7A7A"
+                        SelectedIndex="0" SelectedIndexChanged="OnFilterChanged">
+                    <Picker.Items>
+                        <x:String>Усі рівні</x:String>
+                        <x:String>Початковий</x:String>
+                        <x:String>Середній</x:String>
+                        <x:String>Просунутий</x:String>
+                    </Picker.Items>
+                </Picker>
+                <Picker x:Name="FormatFilterPicker" Grid.Column="2" Title="Формат"
+                        BackgroundColor="#FFFFFF" TextColor="#222222" TitleColor="#7A7A7A"
+                        SelectedIndex="0" SelectedIndexChanged="OnFilterChanged">
+                    <Picker.Items>
+                        <x:String>Усі формати</x:String>
+                        <x:String>Онлайн</x:String>
+                        <x:String>Офлайн</x:String>
+                        <x:String>Індивідуально</x:String>
+                        <x:String>У групі</x:String>
+                    </Picker.Items>
+                </Picker>
+            </Grid>
+
+            <Label x:Name="StatusLabel"
+                   TextColor="#8E8E93"
+                   IsVisible="False"/>
+
+            <!-- Список карток хобі (використовуємо Border замість застарілого Frame) -->
+            <CollectionView x:Name="HobbiesCollectionView" SelectionMode="Single" SelectionChanged="OnHobbySelected">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,0,15"
+                                StrokeShape="RoundRectangle 16"
+                                StrokeThickness="0"
+                                BackgroundColor="#FFFFFF"
+                                Padding="0">
+                            <Grid RowDefinitions="180,Auto" RowSpacing="0">
+                                <Border Grid.Row="0" StrokeShape="RoundRectangle 16,16,0,0" StrokeThickness="0">
+                                    <Grid BackgroundColor="#E7F2EB">
+                                        <Label Text="{Binding Category}" FontAttributes="Bold" FontSize="16"
+                                               TextColor="#1B4332" HorizontalOptions="Center" VerticalOptions="Center" />
+                                    <Image Source="{Binding CoverImageUrl}"
+                                           Aspect="AspectFill"
+                                           HeightRequest="180" />
+                                    </Grid>
+                                </Border>
+                                <VerticalStackLayout Grid.Row="1" Padding="15" Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding Title}" FontSize="19" FontAttributes="Bold" TextColor="#222222" />
+                                        <Border Grid.Column="1" BackgroundColor="#C86D51" Padding="8,3"
+                                                StrokeShape="RoundRectangle 8" StrokeThickness="0">
+                                            <Label Text="{Binding Category}" FontSize="12" TextColor="White" />
+                                        </Border>
+                                    </Grid>
+                                    <Label Text="{Binding Description}" FontSize="14" TextColor="#222222" MaxLines="2" />
+                                    <HorizontalStackLayout Spacing="12">
+                                        <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                               FontSize="12" TextColor="#1B4332" FontAttributes="Bold"/>
+                                        <Label Text="{Binding Difficulty}" FontSize="12" TextColor="#C86D51"/>
+                                    </HorizontalStackLayout>
+                                    <Button Text="♡ В обране" Clicked="OnCardFavoriteClicked"
+                                            CommandParameter="{Binding Id}" BackgroundColor="#FFFFFF"
+                                            TextColor="#C86D51" BorderColor="#C86D51" BorderWidth="1"
+                                            HorizontalOptions="Start" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

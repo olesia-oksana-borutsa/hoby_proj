@@ -1,0 +1,67 @@
+using HobbyPlatform.Shared.Entities;
+
+namespace HobbyPlatform.Shared.Dtos.Hobbies;
+
+public class HobbyTaskDto
+{
+    public Guid? Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? DetailedInstructions { get; set; }
+    public string? MediaUrl { get; set; }
+    public string? MediaType { get; set; }
+    public int OrderIndex { get; set; }
+    public int XpReward { get; set; } = 50;
+}
+
+public class CreateOrUpdateHobbyDto
+{
+    public Guid AuthorId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Difficulty { get; set; } = "Beginner";
+    public decimal EstimatedMonthlyCost { get; set; }
+    public string Format { get; set; } = "Both";
+    public string ActivityType { get; set; } = "Calm";
+    public string? CoverImageUrl { get; set; }
+    public bool IsCourse { get; set; } = true;
+    public List<HobbyTaskDto> Tasks { get; set; } = [];
+}
+
+public class HobbyCommentDto
+{
+    public Guid UserId { get; set; }
+    public string? AuthorName { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public bool IsQuestionToAuthor { get; set; }
+    public string? MediaUrl { get; set; }
+    public string? MediaType { get; set; }
+    public bool IsFinalReport { get; set; }
+}
+
+public class UpdateCommentDto
+{
+    public Guid UserId { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public bool IsQuestionToAuthor { get; set; }
+    public string? MediaUrl { get; set; }
+    public string? MediaType { get; set; }
+}
+
+public class HobbyRatingDto
+{
+    public Guid UserId { get; set; }
+    public int Rating { get; set; }
+}
+
+public class HobbyDetailsDto
+{
+    public HobbyEntity Hobby { get; set; } = new();
+    public string? AuthorName { get; set; }
+    public double AverageRating { get; set; }
+    public bool IsSubscribed { get; set; }
+    public bool IsFavorite { get; set; }
+    public int CompletedTaskCount { get; set; }
+    public bool IsCompleted { get; set; }
+}
