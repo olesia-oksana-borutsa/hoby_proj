@@ -34,7 +34,11 @@ public partial class MainPage : ContentPage
             return;
         }
         if (sender is Button button && button.CommandParameter is Guid hobbyId)
+        {
             await _apiService.ToggleFavoriteAsync(hobbyId, userId.Value);
+            button.Text = button.Text == "❤️" ? "🤍" : "❤️";
+            button.BackgroundColor = Color.FromArgb(button.Text == "❤️" ? "#C86D51" : "#FFFFFF");
+        }
     }
 
     private async void OnSearchClicked(object? sender, EventArgs e) =>

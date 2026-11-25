@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     public DbSet<UserProjectEntity> UserProjects => Set<UserProjectEntity>();
     public DbSet<ProjectLikeEntity> ProjectLikes => Set<ProjectLikeEntity>();
     public DbSet<ProjectCommentEntity> ProjectComments => Set<ProjectCommentEntity>();
+    public DbSet<UserPromoCodeEntity> UserPromoCodes => Set<UserPromoCodeEntity>();
 
 
 

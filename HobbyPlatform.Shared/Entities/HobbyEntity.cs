@@ -14,6 +14,9 @@ public class HobbyEntity
     public Guid AuthorId { get; set; }
     public string? CoverImageUrl { get; set; }
     public bool IsCourse { get; set; }
+    public bool IsWorkshop { get; set; }
+    public DateTime? StartDate { get; set; }
+    public int DiscountPercent { get; set; }
 
     public ICollection<TaskEntity> Tasks { get; set; } = new List<TaskEntity>();
 }

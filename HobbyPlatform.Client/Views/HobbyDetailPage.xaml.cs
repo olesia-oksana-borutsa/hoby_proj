@@ -14,6 +14,10 @@ public partial class HobbyDetailPage : ContentPage
     private bool _isSubscribed;
     private string? _finalMediaUrl;
     private string? _finalMediaType;
+    private int _promoDiscount;
+    private decimal _basePrice;
+    private List<HobbyCommentEntity> _rootComments = [];
+    private HobbyCommentEntity? _replyToComment;
 
     public string HobbyId
     {
@@ -42,6 +46,9 @@ public partial class HobbyDetailPage : ContentPage
             return;
         _hobby = details.Hobby;
         _isSubscribed = details.IsSubscribed;
+        _promoDiscount = 0;
+        _basePrice = _hobby.EstimatedMonthlyCost;
+        UpdatePrice();
 
         TitleLabel.Text = _hobby.Title;
         DescriptionLabel.Text = _hobby.Description;
@@ -61,9 +68,80 @@ public partial class HobbyDetailPage : ContentPage
         SubscribeButton.IsEnabled = _auth.CurrentUserId != _hobby.AuthorId && !_isSubscribed;
         if (_isSubscribed)
             SubscribeButton.Text = "Ви підписані на курс";
+        CourseStepsBlock.IsVisible = true;
         FinalReportBlock.IsVisible = details.IsCompleted && _isSubscribed;
 
-        CommentsCollectionView.ItemsSource = await _api.GetCommentsAsync(_hobbyId);
+        await RefreshCommentsAsync();
+        ReviewCarousel.ItemsSource = _rootComments
+            .Where(c => c.IsFinalReport && !string.IsNullOrWhiteSpace(c.MediaUrl))
+            .ToList();
+    }
+
+    private async Task RefreshCommentsAsync()
+    {
+        var comments = await _api.GetCommentsAsync(
+            _hobbyId, _auth.CurrentUserId ?? Guid.Empty);
+        _rootComments = comments.Where(comment => comment.ParentCommentId is null).ToList();
+
+        foreach (var comment in _rootComments)
+        {
+            comment.IsAuthorReply = _hobby is not null && comment.UserId == _hobby.AuthorId;
+            comment.Replies = comment.Replies
+                .Concat(comments.Where(reply => reply.ParentCommentId == comment.Id))
+                .GroupBy(reply => reply.Id)
+                .Select(group => group.First())
+                .OrderBy(reply => reply.CreatedAt)
+                .ToList();
+
+            foreach (var reply in comment.Replies)
+                reply.IsAuthorReply = _hobby is not null && reply.UserId == _hobby.AuthorId;
+        }
+
+        CommentsCollectionView.ItemsSource = _rootComments;
+    }
+
+    private void UpdatePrice()
+    {
+        if (_hobby is null)
+            return;
+        var authorDiscount = Math.Clamp(_hobby.DiscountPercent, 0, 100);
+        var firstDiscountPrice = _basePrice * (100 - authorDiscount) / 100m;
+        var finalPrice = firstDiscountPrice * (100 - _promoDiscount) / 100m;
+        OldPriceLabel.IsVisible = authorDiscount > 0;
+        OldPriceLabel.Text = $"{_basePrice:F0} грн";
+        PriceLabel.Text = $"{finalPrice:F0} грн";
+    }
+
+    private async void OnApplyPromoClicked(object? sender, EventArgs e)
+    {
+        var userId = _auth.CurrentUserId;
+        if (userId is null)
+        {
+            AppNavigator.ShowLogin();
+            return;
+        }
+        var code = PromoCodeEntry.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            PromoStatusLabel.Text = "Введіть промокод.";
+            return;
+        }
+        var (discount, error) = await _api.ValidatePromoCodeAsync(userId.Value, code, _hobbyId);
+        if (error is not null)
+        {
+            PromoStatusLabel.Text = error;
+            return;
+        }
+        if (await _api.ApplyPromoCodeAsync(userId.Value, code, _hobbyId))
+        {
+            _promoDiscount = discount;
+            UpdatePrice();
+            PromoStatusLabel.Text = $"Застосовано знижку {_promoDiscount}%";
+        }
+        else
+        {
+            PromoStatusLabel.Text = "Не вдалося застосувати промокод.";
+        }
     }
 
     private async void OnSubscribeClicked(object? sender, EventArgs e)
@@ -75,7 +153,11 @@ public partial class HobbyDetailPage : ContentPage
             return;
         }
         if (await _api.SubscribeAsync(_hobbyId, userId.Value))
+        {
+            _isSubscribed = true;
+            CourseStepsBlock.IsVisible = true;
             await LoadAsync();
+        }
     }
 
     private async void OnCommentClicked(object? sender, EventArgs e)
@@ -89,15 +171,39 @@ public partial class HobbyDetailPage : ContentPage
         if (string.IsNullOrWhiteSpace(CommentEditor.Text))
             return;
 
-        await _api.AddCommentAsync(_hobbyId, new HobbyCommentDto
+        if (_replyToComment is not null)
         {
-            UserId = userId.Value,
-            AuthorName = _auth.CurrentFullName,
-            Text = CommentEditor.Text,
-            IsQuestionToAuthor = QuestionCheckBox.IsChecked
-        });
+            var reply = await _api.ReplyToCommentAsync(_hobbyId, _replyToComment.Id, new ReplyCommentDto
+            {
+                UserId = userId.Value,
+                AuthorName = _auth.CurrentFullName,
+                Text = CommentEditor.Text.Trim()
+            });
+            if (reply is null)
+            {
+                await DisplayAlertAsync("Помилка", "Не вдалося надіслати відповідь.", "OK");
+                return;
+            }
+            ResetReplyMode();
+        }
+        else
+        {
+            var comment = await _api.AddCommentAsync(_hobbyId, new HobbyCommentDto
+            {
+                UserId = userId.Value,
+                AuthorName = _auth.CurrentFullName,
+                Text = CommentEditor.Text.Trim(),
+                IsQuestionToAuthor = QuestionCheckBox.IsChecked
+            });
+            if (comment is null)
+            {
+                await DisplayAlertAsync("Помилка", "Не вдалося надіслати коментар.", "OK");
+                return;
+            }
+            QuestionCheckBox.IsChecked = false;
+        }
         CommentEditor.Text = string.Empty;
-        CommentsCollectionView.ItemsSource = await _api.GetCommentsAsync(_hobbyId);
+        await RefreshCommentsAsync();
     }
 
     private async void OnEditClicked(object? sender, EventArgs e)
@@ -162,7 +268,7 @@ public partial class HobbyDetailPage : ContentPage
         var userId = _auth.CurrentUserId;
         if (userId is null || string.IsNullOrWhiteSpace(FinalReportEditor.Text))
             return;
-        await _api.AddCommentAsync(_hobbyId, new HobbyCommentDto
+        var comment = await _api.AddCommentAsync(_hobbyId, new HobbyCommentDto
         {
             UserId = userId.Value,
             AuthorName = _auth.CurrentFullName,
@@ -171,8 +277,66 @@ public partial class HobbyDetailPage : ContentPage
             MediaType = _finalMediaType,
             IsFinalReport = true
         });
+        if (comment is null)
+        {
+            await DisplayAlertAsync("Помилка", "Не вдалося опублікувати фінальний звіт.", "OK");
+            return;
+        }
         FinalReportEditor.Text = string.Empty;
-        CommentsCollectionView.ItemsSource = await _api.GetCommentsAsync(_hobbyId);
+        await RefreshCommentsAsync();
+    }
+
+    private void OnReviewTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Border border || border.BindingContext is not HobbyCommentEntity review)
+            return;
+        ModalReviewImage.Source = string.IsNullOrWhiteSpace(review.MediaUrl)
+            ? null
+            : ImageSource.FromUri(new Uri(review.MediaUrl));
+        ModalReviewAuthor.Text = review.AuthorName;
+        ModalReviewDate.Text = review.CreatedAt.ToString("dd.MM.yyyy HH:mm");
+        ModalReviewText.Text = review.Text;
+        ReviewModal.IsVisible = true;
+    }
+
+    private void OnCloseReviewModal(object? sender, EventArgs e)
+    {
+        ReviewModal.IsVisible = false;
+    }
+
+    private async void OnReplyCommentClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button button || button.CommandParameter is not HobbyCommentEntity comment)
+            return;
+        var userId = _auth.CurrentUserId;
+        if (userId is null)
+        {
+            AppNavigator.ShowLogin();
+            return;
+        }
+
+        _replyToComment = comment;
+        ReplyTargetLabel.Text = $"Відповідь користувачу {comment.AuthorName}";
+        ReplyTargetPanel.IsVisible = true;
+        CancelReplyButton.IsVisible = true;
+        QuestionOption.IsVisible = false;
+        CommentSendButton.Text = "Надіслати відповідь";
+        CommentEditor.Placeholder = "Напишіть відповідь...";
+        CommentEditor.Focus();
+    }
+
+    private void OnCancelReplyClicked(object? sender, EventArgs e) => ResetReplyMode();
+
+    private void ResetReplyMode()
+    {
+        _replyToComment = null;
+        CommentEditor.Text = string.Empty;
+        QuestionCheckBox.IsChecked = false;
+        ReplyTargetPanel.IsVisible = false;
+        CancelReplyButton.IsVisible = false;
+        QuestionOption.IsVisible = true;
+        CommentSendButton.Text = "Надіслати";
+        CommentEditor.Placeholder = "Залишити відгук або поставити питання автору";
     }
 
     private async void OnEditCommentClicked(object? sender, EventArgs e)
@@ -196,7 +360,7 @@ public partial class HobbyDetailPage : ContentPage
             MediaUrl = comment.MediaUrl,
             MediaType = comment.MediaType
         });
-        CommentsCollectionView.ItemsSource = await _api.GetCommentsAsync(_hobbyId);
+        await RefreshCommentsAsync();
     }
 
     private async void OnStepChecked(object? sender, CheckedChangedEventArgs e)

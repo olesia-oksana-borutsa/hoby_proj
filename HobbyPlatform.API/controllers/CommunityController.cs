@@ -29,6 +29,9 @@ public class CommunityController : ControllerBase
         var result = new List<CommunityPostDto>();
         foreach (var project in projects)
         {
+            project.MediaType = NormalizeMediaType(project.MediaType, project.MediaUrl);
+            if (project.MediaType != "Video" && project.MediaType != "Image")
+                project.MediaType = "Image";
             var author = users.FirstOrDefault(u => u.Id == project.UserId);
             var comments = await _context.ProjectComments
                 .Where(c => c.ProjectId == project.Id)
@@ -52,9 +55,11 @@ public class CommunityController : ControllerBase
                 AuthorAvatarUrl = author?.AvatarUrl,
                 LikeCount = likeCount,
                 IsLiked = isLiked,
+                IsOwnPost = userId != Guid.Empty && project.UserId == userId,
                 Comments = comments
             });
         }
+        await _context.SaveChangesAsync();
         return Ok(result);
     }
 
@@ -77,11 +82,71 @@ public class CommunityController : ControllerBase
             Title = dto.Title.Trim(),
             Description = dto.Description?.Trim() ?? string.Empty,
             MediaUrl = dto.MediaUrl,
-            MediaType = dto.MediaType == "Video" ? "Video" : "Image"
+            MediaType = NormalizeMediaType(dto.MediaType, dto.MediaUrl)
         };
         _context.UserProjects.Add(project);
         await _context.SaveChangesAsync();
         return Ok(project);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateProject(Guid id, UpdateProjectDto dto)
+    {
+        var project = await _context.UserProjects.FindAsync(id);
+        if (project == null)
+            return NotFound(new { message = "Допис не знайдено" });
+        if (project.UserId != dto.UserId)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Редагувати можна лише власний допис" });
+        if (string.IsNullOrWhiteSpace(dto.Title))
+            return BadRequest(new { message = "Назва роботи є обов'язковою" });
+
+        project.Title = dto.Title.Trim();
+        project.Description = dto.Description?.Trim() ?? string.Empty;
+        project.MediaUrl = dto.MediaUrl ?? string.Empty;
+        project.MediaType = NormalizeMediaType(dto.MediaType, project.MediaUrl);
+        await _context.SaveChangesAsync();
+        return Ok(project);
+    }
+
+    [HttpGet("user/{userId:guid}")]
+    public async Task<IActionResult> GetUserPosts(Guid userId)
+    {
+        var projects = await _context.UserProjects
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync();
+
+        var comments = await _context.ProjectComments
+            .Where(c => projects.Select(p => p.Id).Contains(c.ProjectId))
+            .ToListAsync();
+        var likes = await _context.ProjectLikes
+            .Where(l => projects.Select(p => p.Id).Contains(l.ProjectId))
+            .ToListAsync();
+        var author = await _context.Users.FindAsync(userId);
+
+        var result = projects.Select(project =>
+        {
+            project.MediaType = NormalizeMediaType(project.MediaType, project.MediaUrl);
+            return new CommunityPostDto
+            {
+                Id = project.Id,
+                UserId = project.UserId,
+                HobbyId = project.HobbyId,
+                Title = project.Title,
+                Description = project.Description,
+                MediaUrl = project.MediaUrl,
+                MediaType = project.MediaType,
+                CreatedAt = project.CreatedAt,
+                AuthorName = author?.FullName ?? "Користувач",
+                AuthorAvatarUrl = author?.AvatarUrl,
+                LikeCount = likes.Count(l => l.ProjectId == project.Id),
+                IsLiked = likes.Any(l => l.ProjectId == project.Id && l.UserId == userId),
+                IsOwnPost = true,
+                Comments = comments.Where(c => c.ProjectId == project.Id).ToList()
+            };
+        }).ToList();
+        await _context.SaveChangesAsync();
+        return Ok(result);
     }
 
     [HttpPost("{id:guid}/like")]
@@ -127,5 +192,17 @@ public class CommunityController : ControllerBase
         _context.ProjectComments.Add(comment);
         await _context.SaveChangesAsync();
         return Ok(comment);
+    }
+
+    private static string NormalizeMediaType(string? mediaType, string? mediaUrl)
+    {
+        if (string.Equals(mediaType, "Video", StringComparison.OrdinalIgnoreCase))
+            return "Video";
+        if (string.Equals(mediaType, "Image", StringComparison.OrdinalIgnoreCase))
+            return "Image";
+
+        var path = mediaUrl?.Split('?', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        return extension is ".mp4" or ".mov" or ".webm" or ".avi" ? "Video" : "Image";
     }
 }

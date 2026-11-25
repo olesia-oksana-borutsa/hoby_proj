@@ -33,5 +33,15 @@ public class CommunityPostDto
     public string? AuthorAvatarUrl { get; set; }
     public int LikeCount { get; set; }
     public bool IsLiked { get; set; }
+    public bool IsOwnPost { get; set; }
     public List<ProjectCommentEntity> Comments { get; set; } = [];
+}
+
+public class UpdateProjectDto
+{
+    public Guid UserId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string MediaUrl { get; set; } = string.Empty;
+    public string MediaType { get; set; } = "Image";
 }

@@ -2,10 +2,14 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:converters="clr-namespace:HobbyPlatform.Client.Converters"
              x:Class="HobbyPlatform.Client.Views.CommunityPage"
              Title="Спільнота"
              Shell.NavBarIsVisible="False"
              BackgroundColor="#FAF8F5">
+    <ContentPage.Resources>
+        <converters:MediaTypeToBoolConverter x:Key="MediaTypeConverter" />
+    </ContentPage.Resources>
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="14">
             <Grid ColumnDefinitions="*,Auto">
@@ -36,13 +40,15 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border MaximumWidthRequest="560" HorizontalOptions="Center" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16" Padding="0" BackgroundColor="Transparent">
             <CollectionView x:Name="PostsCollectionView">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Margin="0,0,0,12" Padding="14" Stroke="#E6E1DA" StrokeThickness="1"
                                 StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
                             <VerticalStackLayout Spacing="10">
-                                <Grid ColumnDefinitions="44,*">
+                                <Grid ColumnDefinitions="44,*,Auto">
                                     <Border StrokeShape="RoundRectangle 22" StrokeThickness="0"
                                             WidthRequest="44" HeightRequest="44" BackgroundColor="#E7F2EB">
                                         <Image Source="{Binding AuthorAvatarUrl}" Aspect="AspectFill" />
@@ -52,13 +58,27 @@
                                         <Label Text="{Binding CreatedAt, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
                                                FontSize="12" TextColor="#7A7A7A" />
                                     </VerticalStackLayout>
+                                    <Button Grid.Column="2" Text="Редагувати" Clicked="OnEditPostClicked"
+                                            CommandParameter="{Binding .}" IsVisible="{Binding IsOwnPost}"
+                                            BackgroundColor="#C86D51" TextColor="White" FontSize="12"
+                                            Padding="10,6" CornerRadius="10" />
                                 </Grid>
                                 <Label Text="{Binding Title}" FontSize="19" FontAttributes="Bold" TextColor="#222222" />
                                 <Label Text="{Binding Description}" TextColor="#222222" LineBreakMode="WordWrap" />
-                                <toolkit:MediaElement Source="{Binding MediaUrl}"
-                                                      ShouldShowPlaybackControls="True"
+                                <Image Source="{Binding MediaUrl}" Aspect="AspectFill" HeightRequest="380"
+                                       IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}" />
+                                <toolkit:MediaElement ShouldShowPlaybackControls="True"
                                                       ShouldAutoPlay="False"
-                                                      HeightRequest="240" />
+                                                      HeightRequest="260"
+                                                      IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Video}">
+                                    <toolkit:MediaElement.Triggers>
+                                        <DataTrigger TargetType="toolkit:MediaElement"
+                                                     Binding="{Binding MediaType}"
+                                                     Value="Video">
+                                            <Setter Property="Source" Value="{Binding MediaUrl}" />
+                                        </DataTrigger>
+                                    </toolkit:MediaElement.Triggers>
+                                </toolkit:MediaElement>
                                 <HorizontalStackLayout>
                                     <Button Text="♥ Подобається" Clicked="OnLikeClicked"
                                             CommandParameter="{Binding Id}" BackgroundColor="#C86D51"
@@ -94,6 +114,7 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
+            </Border>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

@@ -26,6 +26,9 @@ public class CreateOrUpdateHobbyDto
     public string ActivityType { get; set; } = "Calm";
     public string? CoverImageUrl { get; set; }
     public bool IsCourse { get; set; } = true;
+    public bool IsWorkshop { get; set; }
+    public DateTime? StartDate { get; set; }
+    public int DiscountPercent { get; set; }
     public List<HobbyTaskDto> Tasks { get; set; } = [];
 }
 
@@ -38,6 +41,23 @@ public class HobbyCommentDto
     public string? MediaUrl { get; set; }
     public string? MediaType { get; set; }
     public bool IsFinalReport { get; set; }
+    public Guid? ParentCommentId { get; set; }
+}
+
+public class ReplyCommentDto
+{
+    public Guid UserId { get; set; }
+    public string? AuthorName { get; set; }
+    public string Text { get; set; } = string.Empty;
+}
+
+public class SubscribedHobbyDto
+{
+    public HobbyEntity Hobby { get; set; } = new();
+    public string? AuthorName { get; set; }
+    public int CompletedTaskCount { get; set; }
+    public int TotalTaskCount { get; set; }
+    public int ProgressPercent { get; set; }
 }
 
 public class UpdateCommentDto

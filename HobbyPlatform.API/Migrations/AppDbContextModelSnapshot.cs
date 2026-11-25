@@ -50,6 +50,9 @@ namespace HobbyPlatform.API.Migrations
                     b.Property<string>("MediaUrl")
                         .HasColumnType("longtext");
 
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -90,6 +93,9 @@ namespace HobbyPlatform.API.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("EstimatedMonthlyCost")
                         .HasColumnType("decimal(65,30)");
 
@@ -102,6 +108,12 @@ namespace HobbyPlatform.API.Migrations
 
                     b.Property<bool>("IsCourse")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsWorkshop")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -435,6 +447,36 @@ namespace HobbyPlatform.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserProjects");
+                });
+
+            modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserPromoCodeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UserPromoCodes");
                 });
 
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.TaskEntity", b =>

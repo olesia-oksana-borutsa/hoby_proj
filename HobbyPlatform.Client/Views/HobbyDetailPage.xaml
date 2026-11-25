@@ -44,6 +44,23 @@
                         <Button x:Name="FavoriteButton" Text="♡ В обране" Clicked="OnFavoriteClicked"
                                 BackgroundColor="#FFFFFF" TextColor="#C86D51" BorderColor="#C86D51" BorderWidth="1" />
                         <Label x:Name="DescriptionLabel" TextColor="#222222" LineBreakMode="WordWrap" />
+                        <Border x:Name="PaymentBlock" Padding="12" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
+                            <VerticalStackLayout Spacing="8">
+                                <Label x:Name="OldPriceLabel" TextColor="#7A7A7A"
+                                       TextDecorations="Strikethrough" IsVisible="False" />
+                                <Label x:Name="PriceLabel" TextColor="#1B4332"
+                                       FontAttributes="Bold" FontSize="18" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Entry x:Name="PromoCodeEntry" Placeholder="Промокод"
+                                           BackgroundColor="#FFFFFF" TextColor="#222222"
+                                           PlaceholderColor="#7A7A7A" />
+                                    <Button Grid.Column="1" Text="Застосувати" Clicked="OnApplyPromoClicked"
+                                            BackgroundColor="#C86D51" TextColor="White" />
+                                </Grid>
+                                <Label x:Name="PromoStatusLabel" TextColor="#C86D51" />
+                            </VerticalStackLayout>
+                        </Border>
                         <Button x:Name="SubscribeButton" Text="Зголоситися / Підписатися на курс"
                                 Clicked="OnSubscribeClicked" BackgroundColor="#1B4332" TextColor="White"
                                 HeightRequest="48" CornerRadius="12" />
@@ -51,6 +68,7 @@
                 </Grid>
             </Border>
 
+            <VerticalStackLayout x:Name="CourseStepsBlock" Spacing="10">
             <Label Text="Кроки курсу" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
             <CollectionView x:Name="StepsCollectionView">
                 <CollectionView.ItemTemplate>
@@ -84,6 +102,7 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
+            </VerticalStackLayout>
 
             <Border x:Name="FinalReportBlock" IsVisible="False" Padding="16" StrokeThickness="0"
                     StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
@@ -100,31 +119,134 @@
             </Border>
 
             <Label Text="Коментарі та відгуки" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
-            <CollectionView x:Name="CommentsCollectionView" HeightRequest="220">
+            <CollectionView x:Name="CommentsCollectionView">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,0,0,8" Padding="12" StrokeThickness="0"
+                        <Border Padding="12,10" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
-                            <VerticalStackLayout Spacing="4">
+                            <VerticalStackLayout Spacing="3">
                                 <Label Text="{Binding AuthorName}" FontAttributes="Bold" TextColor="#222222" />
                                 <Label Text="{Binding Text}" TextColor="#222222" />
                                 <Button Text="Редагувати" Clicked="OnEditCommentClicked"
                                         BackgroundColor="Transparent" TextColor="#C86D51"
-                                        HorizontalOptions="End" FontSize="12" />
+                                        HorizontalOptions="End" FontSize="12"
+                                        IsVisible="{Binding CanEdit}" />
+                                <Button Text="Відповісти" Clicked="OnReplyCommentClicked"
+                                        CommandParameter="{Binding .}"
+                                        BackgroundColor="Transparent" TextColor="#1B4332"
+                                        HorizontalOptions="End" FontSize="12"
+                                        IsVisible="{Binding CanReply}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Replies}"
+                                                     Margin="24,6,0,0" Spacing="6">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="0"
+                                                    StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                                    BackgroundColor="#F4F1EC">
+                                                <Grid ColumnDefinitions="3,*">
+                                                    <Border Grid.Column="0" BackgroundColor="#C86D51"
+                                                            StrokeThickness="0">
+                                                        <Border.Triggers>
+                                                            <DataTrigger TargetType="Border"
+                                                                         Binding="{Binding IsAuthorReply}"
+                                                                         Value="True">
+                                                                <Setter Property="BackgroundColor" Value="#1B4332" />
+                                                            </DataTrigger>
+                                                        </Border.Triggers>
+                                                    </Border>
+                                                    <VerticalStackLayout Grid.Column="1" Padding="10,8"
+                                                                         Spacing="3">
+                                                        <Label Text="{Binding AuthorName}"
+                                                               FontAttributes="Bold" FontSize="12"
+                                                               TextColor="#222222" />
+                                                        <Label Text="{Binding Text}" TextColor="#222222" />
+                                                        <Border IsVisible="{Binding IsAuthorReply}"
+                                                                BackgroundColor="#1B4332" StrokeThickness="0"
+                                                                Padding="6,2" HorizontalOptions="Start"
+                                                                StrokeShape="RoundRectangle 6">
+                                                            <Label Text="Відповідь автора" FontSize="10"
+                                                                   TextColor="White" />
+                                                        </Border>
+                                                    </VerticalStackLayout>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-            <Editor x:Name="CommentEditor" Placeholder="Залишити відгук або поставити питання автору"
-                    PlaceholderColor="#7A7A7A" TextColor="#222222" BackgroundColor="#FFFFFF"
-                    AutoSize="TextChanges" MinimumHeightRequest="96" />
-            <HorizontalStackLayout>
+            <Border x:Name="ReplyTargetPanel" IsVisible="False" Padding="10,6"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                    BackgroundColor="#E7F2EB">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label x:Name="ReplyTargetLabel" TextColor="#1B4332"
+                           VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="✕" Clicked="OnCancelReplyClicked"
+                            BackgroundColor="Transparent" TextColor="#1B4332"
+                            Padding="8,2" />
+                </Grid>
+            </Border>
+            <Border Stroke="#1B4332" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF">
+                <Entry x:Name="CommentEditor" Placeholder="Залишити відгук або поставити питання автору"
+                       PlaceholderColor="#7A7A7A" TextColor="#222222" BackgroundColor="#FFFFFF"
+                       HeightRequest="44" Margin="8,0" />
+            </Border>
+            <HorizontalStackLayout x:Name="QuestionOption">
                 <CheckBox x:Name="QuestionCheckBox" Color="#C86D51" />
                 <Label Text="Питання автору" TextColor="#222222" VerticalOptions="Center" />
             </HorizontalStackLayout>
-            <Button Text="Надіслати" Clicked="OnCommentClicked" BackgroundColor="#C86D51"
-                    TextColor="White" CornerRadius="12" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button x:Name="CommentSendButton" Text="Надіслати" Clicked="OnCommentClicked"
+                        BackgroundColor="#1B4332" TextColor="White" CornerRadius="12" />
+                <Button x:Name="CancelReplyButton" Grid.Column="1" Text="Скасувати"
+                        Clicked="OnCancelReplyClicked" IsVisible="False"
+                        BackgroundColor="#FFFFFF" TextColor="#1B4332"
+                        BorderColor="#1B4332" BorderWidth="1" CornerRadius="12" />
+            </Grid>
+
+            <Label Text="Відгуки учнів" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
+            <CollectionView x:Name="ReviewCarousel" HeightRequest="260">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Horizontal" ItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border WidthRequest="220" Padding="8" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnReviewTapped" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout Spacing="6">
+                                <Image Source="{Binding MediaUrl}" Aspect="AspectFill" HeightRequest="150" />
+                                <Label Text="{Binding AuthorName}" FontAttributes="Bold"
+                                       TextColor="#222222" />
+                                <Label Text="{Binding Text}" TextColor="#222222" MaxLines="2"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Border x:Name="ReviewModal" IsVisible="False" Padding="16"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                    BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="10">
+                    <Button Text="✕" Clicked="OnCloseReviewModal" HorizontalOptions="End"
+                            BackgroundColor="Transparent" TextColor="#222222" />
+                    <Image x:Name="ModalReviewImage" Aspect="AspectFit" HeightRequest="300" />
+                    <Label x:Name="ModalReviewAuthor" FontAttributes="Bold" TextColor="#222222" />
+                    <Label x:Name="ModalReviewDate" FontSize="12" TextColor="#7A7A7A" />
+                    <Label x:Name="ModalReviewText" TextColor="#222222" />
+                </VerticalStackLayout>
+            </Border>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

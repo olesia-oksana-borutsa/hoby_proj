@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using HobbyPlatform.Shared.Dtos.Media;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Dtos.Community;
+using HobbyPlatform.Shared.Dtos.PromoCodes;
 
 namespace HobbyPlatform.Client.Services;
 
@@ -27,6 +28,12 @@ public class HobbyApiService
 
         var hobbies = await _http.GetFromJsonAsync<List<HobbyEntity>>(url, ApiHttp.Options);
         return hobbies ?? [];
+    }
+
+    public async Task<List<HobbyEntity>> GetHotEventsAsync()
+    {
+        return await _http.GetFromJsonAsync<List<HobbyEntity>>(
+            "api/Hobbies/hot", ApiHttp.Options) ?? [];
     }
 
     public async Task<HobbyDetailsDto?> GetHobbyDetailsAsync(Guid hobbyId, Guid userId)
@@ -57,10 +64,11 @@ public class HobbyApiService
         return response.IsSuccessStatusCode;
     }
 
-    public async Task<List<HobbyCommentEntity>> GetCommentsAsync(Guid hobbyId)
+    public async Task<List<HobbyCommentEntity>> GetCommentsAsync(Guid hobbyId, Guid userId)
     {
         return await _http.GetFromJsonAsync<List<HobbyCommentEntity>>(
-            $"api/Hobbies/{hobbyId}/comments", ApiHttp.Options) ?? [];
+            $"api/Hobbies/{hobbyId}/comments?userId={userId}",
+            ApiHttp.Options) ?? [];
     }
 
     public async Task<HobbyCommentEntity?> AddCommentAsync(Guid hobbyId, HobbyCommentDto dto)
@@ -101,15 +109,27 @@ public class HobbyApiService
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<HobbyCommentEntity?> ReplyToCommentAsync(
+        Guid hobbyId, Guid parentCommentId, ReplyCommentDto dto)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"api/Hobbies/{hobbyId}/comments/{parentCommentId}/replies",
+            dto,
+            ApiHttp.Options);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<HobbyCommentEntity>(ApiHttp.Options);
+    }
+
     public async Task<List<HobbyEntity>> GetCreatedHobbiesAsync(Guid userId)
     {
         return await _http.GetFromJsonAsync<List<HobbyEntity>>(
             $"api/Hobbies/created/{userId}", ApiHttp.Options) ?? [];
     }
 
-    public async Task<List<HobbyEntity>> GetSubscribedHobbiesAsync(Guid userId)
+    public async Task<List<SubscribedHobbyDto>> GetSubscribedHobbiesAsync(Guid userId)
     {
-        return await _http.GetFromJsonAsync<List<HobbyEntity>>(
+        return await _http.GetFromJsonAsync<List<SubscribedHobbyDto>>(
             $"api/Hobbies/subscribed/{userId}", ApiHttp.Options) ?? [];
     }
 
@@ -123,6 +143,34 @@ public class HobbyApiService
     {
         return await _http.GetFromJsonAsync<ProgressStatsDto>(
             $"api/Progress/stats/{userId}", ApiHttp.Options);
+    }
+
+    public async Task<List<UserPromoCodeEntity>> GetUserPromoCodesAsync(Guid userId)
+    {
+        return await _http.GetFromJsonAsync<List<UserPromoCodeEntity>>(
+            $"api/PromoCodes/user/{userId}", ApiHttp.Options) ?? [];
+    }
+
+    public async Task<(int DiscountPercent, string? Error)> ValidatePromoCodeAsync(
+        Guid userId, string code, Guid hobbyId)
+    {
+        var response = await _http.PostAsJsonAsync("api/PromoCodes/validate",
+            new ValidatePromoCodeDto { UserId = userId, Code = code, HobbyId = hobbyId },
+            ApiHttp.Options);
+        if (!response.IsSuccessStatusCode)
+            return (0, await ApiHttp.ReadErrorAsync(response));
+        var result = await response.Content.ReadFromJsonAsync<Dictionary<string, int>>(ApiHttp.Options);
+        return result is not null && result.TryGetValue("discountPercent", out var discount)
+            ? (discount, null)
+            : (0, "Сервер не повернув знижку");
+    }
+
+    public async Task<bool> ApplyPromoCodeAsync(Guid userId, string code, Guid hobbyId)
+    {
+        var response = await _http.PostAsJsonAsync("api/PromoCodes/apply",
+            new ApplyPromoCodeDto { UserId = userId, Code = code, HobbyId = hobbyId },
+            ApiHttp.Options);
+        return response.IsSuccessStatusCode;
     }
 
     public async Task<List<CommunityPostDto>> GetCommunityPostsAsync(Guid userId)
@@ -153,6 +201,19 @@ public class HobbyApiService
         if (!response.IsSuccessStatusCode)
             return null;
         return await response.Content.ReadFromJsonAsync<ProjectCommentEntity>(ApiHttp.Options);
+    }
+
+    public async Task<bool> UpdateCommunityPostAsync(Guid projectId, UpdateProjectDto dto)
+    {
+        var response = await _http.PutAsJsonAsync(
+            $"api/Community/{projectId}", dto, ApiHttp.Options);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<List<CommunityPostDto>> GetUserCommunityPostsAsync(Guid userId)
+    {
+        return await _http.GetFromJsonAsync<List<CommunityPostDto>>(
+            $"api/Community/user/{userId}", ApiHttp.Options) ?? [];
     }
 
     public async Task<string?> SaveOnboardingAsync(SaveOnboardingDto dto)

@@ -1,4 +1,5 @@
 namespace HobbyPlatform.Shared.Entities;
+using System.ComponentModel.DataAnnotations.Schema;
 
 public class HobbyCommentEntity
 {
@@ -12,4 +13,13 @@ public class HobbyCommentEntity
     public string? MediaUrl { get; set; }
     public string? MediaType { get; set; }
     public bool IsFinalReport { get; set; }
+    public Guid? ParentCommentId { get; set; }
+    [NotMapped]
+    public ICollection<HobbyCommentEntity> Replies { get; set; } = new List<HobbyCommentEntity>();
+    [NotMapped]
+    public bool CanEdit { get; set; }
+    [NotMapped]
+    public bool CanReply { get; set; }
+    [NotMapped]
+    public bool IsAuthorReply { get; set; }
 }

@@ -21,8 +21,8 @@
         <Tab Title="Спільнота">
             <ShellContent ContentTemplate="{DataTemplate views:CommunityPage}" Route="CommunityPage" />
         </Tab>
-        <Tab Title="Onboarding">
-            <ShellContent ContentTemplate="{DataTemplate views:OnboardingPage}" Route="OnboardingPage" />
+        <Tab Title="Акції та старти">
+            <ShellContent ContentTemplate="{DataTemplate views:HotEventsPage}" Route="HotEventsPage" />
         </Tab>
         <Tab Title="Профіль">
             <ShellContent ContentTemplate="{DataTemplate views:ProfilePage}" Route="ProfilePage" />

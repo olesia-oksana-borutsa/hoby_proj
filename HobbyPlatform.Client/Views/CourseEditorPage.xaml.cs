@@ -54,6 +54,18 @@ public partial class CourseEditorPage : ContentPage
         DifficultyPicker.SelectedItem = hobby.Difficulty;
         FormatPicker.SelectedItem = hobby.Format;
         CostEntry.Text = hobby.EstimatedMonthlyCost.ToString();
+        DiscountEntry.Text = hobby.DiscountPercent.ToString();
+        TypePicker.SelectedItem = hobby.IsWorkshop ? "Майстер-клас" : "Курс";
+        if (hobby.StartDate.HasValue)
+        {
+            StartModePicker.SelectedIndex = 1;
+            StartDatePicker.Date = hobby.StartDate.Value.ToLocalTime().Date;
+            StartTimePicker.Time = hobby.StartDate.Value.ToLocalTime().TimeOfDay;
+        }
+        else
+        {
+            StartModePicker.SelectedIndex = 0;
+        }
         _coverUrl = hobby.CoverImageUrl ?? hobby.ImageUrl;
         CoverPreview.Source = _coverUrl is null ? null : ImageSource.FromUri(new Uri(_coverUrl));
         _steps.Clear();
@@ -71,6 +83,11 @@ public partial class CourseEditorPage : ContentPage
             });
         StepsCollectionView.ItemsSource = null;
         StepsCollectionView.ItemsSource = _steps;
+    }
+
+    private void OnStartModeChanged(object? sender, EventArgs e)
+    {
+        StartDateGrid.IsVisible = StartModePicker.SelectedIndex == 1;
     }
 
     private async void OnCoverClicked(object? sender, EventArgs e)
@@ -149,6 +166,18 @@ public partial class CourseEditorPage : ContentPage
             return;
 
         decimal.TryParse(CostEntry.Text, out var cost);
+        int.TryParse(DiscountEntry.Text, out var discount);
+        discount = Math.Clamp(discount, 0, 90);
+        DateTime? startDate = null;
+        if (StartModePicker.SelectedIndex == 1)
+        {
+            var selectedDate = StartDatePicker.Date.GetValueOrDefault(DateTime.Today);
+            var selectedTime = StartTimePicker.Time.GetValueOrDefault(TimeSpan.Zero);
+            startDate = DateTime.SpecifyKind(
+                new DateTime(selectedDate.Year, selectedDate.Month, selectedDate.Day,
+                    selectedTime.Hours, selectedTime.Minutes, selectedTime.Seconds),
+                DateTimeKind.Local).ToUniversalTime();
+        }
         var dto = new CreateOrUpdateHobbyDto
         {
             AuthorId = userId.Value,
@@ -160,6 +189,9 @@ public partial class CourseEditorPage : ContentPage
             EstimatedMonthlyCost = cost,
             CoverImageUrl = _coverUrl,
             IsCourse = true,
+            IsWorkshop = TypePicker.SelectedItem?.ToString() == "Майстер-клас",
+            StartDate = startDate,
+            DiscountPercent = discount,
             Tasks = _steps
         };
 

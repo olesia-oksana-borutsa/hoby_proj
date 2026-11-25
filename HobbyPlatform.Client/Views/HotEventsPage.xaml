@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.HotEventsPage"
+             Title="Акції та старти"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#FAF8F5">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+            <Border StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                    BackgroundColor="#1B4332" Padding="20,18">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Гарячі старти найближчих 72 годин"
+                           FontSize="20" FontAttributes="Bold" TextColor="#FFFFFF" />
+                    <Label Text="Встигніть долучитися до нових курсів і майстер-класів. Використовуйте промокоди за XP, щоб заощадити."
+                           FontSize="14" TextColor="#FAF8F5" LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Text="Акції та близькі старти" FontSize="24"
+                   FontAttributes="Bold" TextColor="#1B4332" />
+            <Label x:Name="StatusLabel" TextColor="#7A7A7A" IsVisible="False" />
+            <CollectionView x:Name="HotCollectionView">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="3"
+                                     HorizontalItemSpacing="14" VerticalItemSpacing="14" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0" Padding="0" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
+                            <Grid RowDefinitions="190,Auto" RowSpacing="0">
+                                <Border Grid.Row="0" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 14,14,0,0" BackgroundColor="#E7F2EB">
+                                    <Grid>
+                                        <Image Source="{Binding CoverImageUrl}" Aspect="AspectFill"
+                                               HeightRequest="190" />
+                                        <Border x:Name="DiscountBadge" BackgroundColor="#C86D51"
+                                                StrokeThickness="0" Padding="10,5"
+                                                StrokeShape="RoundRectangle 10"
+                                                HorizontalOptions="End" VerticalOptions="Start"
+                                                Margin="10">
+                                            <Label Text="{Binding DiscountPercent, StringFormat='-{0}%'}"
+                                                   TextColor="White" FontAttributes="Bold" />
+                                            <Border.Triggers>
+                                                <DataTrigger TargetType="Border" Binding="{Binding DiscountPercent}" Value="0">
+                                                    <Setter Property="IsVisible" Value="False" />
+                                                </DataTrigger>
+                                            </Border.Triggers>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
+                                    <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
+                                           TextColor="#222222" LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding Category}" FontSize="11"
+                                           TextColor="#7A7A7A" MaxLines="1"
+                                           LineBreakMode="TailTruncation" />
+                                    <Label x:Name="HotCountdown" StyleId="HotCountdown"
+                                           TextColor="#1B4332" FontSize="11" FontAttributes="Bold"
+                                           LineBreakMode="WordWrap" />
+                                    <Button Text="Детальніше" Clicked="OnOpenClicked"
+                                            CommandParameter="{Binding Id}"
+                                            BackgroundColor="#1B4332" TextColor="White"
+                                            CornerRadius="8" FontSize="12" HeightRequest="38"
+                                            Padding="8,0" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -47,6 +47,36 @@
             </Picker>
             <Entry x:Name="CostEntry" Placeholder="Ціна / місяць" Keyboard="Numeric"
                    BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
+            <Entry x:Name="DiscountEntry" Placeholder="Акційна знижка від автора (%)" Keyboard="Numeric"
+                   BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
+
+            <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Тип заняття" FontAttributes="Bold" TextColor="#222222" />
+                    <Picker x:Name="TypePicker" Title="Тип" BackgroundColor="#FFFFFF"
+                            TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0">
+                        <Picker.Items>
+                            <x:String>Курс</x:String>
+                            <x:String>Майстер-клас</x:String>
+                        </Picker.Items>
+                    </Picker>
+                    <Label Text="Старт" FontAttributes="Bold" TextColor="#222222" />
+                    <Picker x:Name="StartModePicker" Title="Доступність" BackgroundColor="#FFFFFF"
+                            TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0"
+                            SelectedIndexChanged="OnStartModeChanged">
+                        <Picker.Items>
+                            <x:String>Доступний одразу</x:String>
+                            <x:String>Запланувати дату старту</x:String>
+                        </Picker.Items>
+                    </Picker>
+                    <Grid x:Name="StartDateGrid" IsVisible="False" ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <DatePicker x:Name="StartDatePicker" Grid.Column="0" BackgroundColor="#FFFFFF"
+                                    TextColor="#222222" />
+                        <TimePicker x:Name="StartTimePicker" Grid.Column="1" BackgroundColor="#FFFFFF"
+                                    TextColor="#222222" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
 
             <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
                 <VerticalStackLayout Spacing="10">

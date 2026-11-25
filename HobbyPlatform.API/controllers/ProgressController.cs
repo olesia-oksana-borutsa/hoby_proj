@@ -66,7 +66,21 @@ public class ProgressController : ControllerBase
         });
 
         user.TotalXp += task.XpReward > 0 ? task.XpReward : 50;
-        user.Level = (user.TotalXp / 100) + 1;
+        var newLevel = (user.TotalXp / 100) + 1;
+        if (newLevel > user.Level)
+        {
+            user.Level = newLevel;
+            var suffix = Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+            _context.UserPromoCodes.Add(new UserPromoCodeEntity
+            {
+                UserId = userId,
+                Code = $"LEVEL{newLevel}-{suffix}",
+                DiscountPercent = newLevel >= 5 ? 15 : 10,
+                IsUsed = false,
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = DateTime.UtcNow.AddDays(30)
+            });
+        }
         await _context.SaveChangesAsync();
 
         return Ok(new

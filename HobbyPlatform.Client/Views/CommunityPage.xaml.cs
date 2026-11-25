@@ -10,6 +10,7 @@ public partial class CommunityPage : ContentPage
     private readonly HobbyApiService _api;
     private string? _mediaUrl;
     private string _mediaType = "Image";
+    private Guid? _editingPostId;
 
     public CommunityPage()
     {
@@ -32,7 +33,26 @@ public partial class CommunityPage : ContentPage
 
     private void OnShareClicked(object? sender, EventArgs e)
     {
+        _editingPostId = null;
+        PostTitleEntry.Text = string.Empty;
+        PostDescriptionEditor.Text = string.Empty;
+        _mediaUrl = null;
+        _mediaType = "Image";
+        MediaStatusLabel.Text = "Медіафайл не обрано";
         CreatePostCard.IsVisible = !CreatePostCard.IsVisible;
+    }
+
+    private void OnEditPostClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button button || button.CommandParameter is not CommunityPostDto post)
+            return;
+        _editingPostId = post.Id;
+        PostTitleEntry.Text = post.Title;
+        PostDescriptionEditor.Text = post.Description;
+        _mediaUrl = post.MediaUrl;
+        _mediaType = NormalizeMediaType(post.MediaType, post.MediaUrl);
+        MediaStatusLabel.Text = "Поточне медіафайл завантажено";
+        CreatePostCard.IsVisible = true;
     }
 
     private async void OnPickPhotoClicked(object? sender, EventArgs e) =>
@@ -79,6 +99,19 @@ public partial class CommunityPage : ContentPage
             string.IsNullOrWhiteSpace(_mediaUrl))
             return;
 
+        if (_editingPostId.HasValue)
+        {
+            await _api.UpdateCommunityPostAsync(_editingPostId.Value, new UpdateProjectDto
+            {
+                UserId = userId.Value,
+                Title = PostTitleEntry.Text,
+                Description = PostDescriptionEditor.Text ?? string.Empty,
+                MediaUrl = _mediaUrl,
+                MediaType = _mediaType
+            });
+        }
+        else
+        {
         await _api.CreateCommunityPostAsync(new CreateProjectDto
         {
             UserId = userId.Value,
@@ -87,11 +120,13 @@ public partial class CommunityPage : ContentPage
             MediaUrl = _mediaUrl,
             MediaType = _mediaType
         });
+        }
         PostTitleEntry.Text = string.Empty;
         PostDescriptionEditor.Text = string.Empty;
         _mediaUrl = null;
         MediaStatusLabel.Text = "Медіафайл не обрано";
         CreatePostCard.IsVisible = false;
+        _editingPostId = null;
         await LoadPostsAsync();
     }
 
@@ -133,5 +168,15 @@ public partial class CommunityPage : ContentPage
             Text = entry.Text
         });
         await LoadPostsAsync();
+    }
+
+    private static string NormalizeMediaType(string? mediaType, string? mediaUrl)
+    {
+        if (string.Equals(mediaType, "Video", StringComparison.OrdinalIgnoreCase))
+            return "Video";
+        if (string.Equals(mediaType, "Image", StringComparison.OrdinalIgnoreCase))
+            return "Image";
+        var extension = Path.GetExtension((mediaUrl ?? string.Empty).Split('?', 2)[0]).ToLowerInvariant();
+        return extension is ".mp4" or ".mov" or ".webm" or ".avi" ? "Video" : "Image";
     }
 }

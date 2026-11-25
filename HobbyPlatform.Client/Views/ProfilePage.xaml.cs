@@ -1,5 +1,7 @@
 using HobbyPlatform.Client.Services;
 using HobbyPlatform.Shared.Dtos.User;
+using HobbyPlatform.Shared.Dtos.Community;
+using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Entities;
 
 namespace HobbyPlatform.Client.Views;
@@ -19,6 +21,7 @@ public partial class ProfilePage : ContentPage
         _auth = ServiceHelper.Get<AuthService>();
         _api = ServiceHelper.Get<HobbyApiService>();
         ApplyEditMode(false);
+        SetActiveProfileTab(CoursesTabButton);
     }
 
     protected override async void OnAppearing()
@@ -222,9 +225,15 @@ public partial class ProfilePage : ContentPage
         if (userId is null)
             return;
 
-        CreatedCoursesCollectionView.ItemsSource = await _api.GetCreatedHobbiesAsync(userId.Value);
-        SubscribedCoursesCollectionView.ItemsSource = await _api.GetSubscribedHobbiesAsync(userId.Value);
+        var created = await _api.GetCreatedHobbiesAsync(userId.Value);
+        CreatedCoursesCollectionView.ItemsSource = created.Where(h => !h.IsWorkshop).ToList();
+        WorkshopCoursesCollectionView.ItemsSource = created.Where(h => h.IsWorkshop).ToList();
+        var subscribed = await _api.GetSubscribedHobbiesAsync(userId.Value);
+        SubscribedCoursesCollectionView.ItemsSource = subscribed;
+        SubscribedTabCollectionView.ItemsSource = subscribed;
         FavoriteCoursesCollectionView.ItemsSource = await _api.GetFavoriteHobbiesAsync(userId.Value);
+        CommunityPostsCollectionView.ItemsSource = await _api.GetUserCommunityPostsAsync(userId.Value);
+        PromoCodesCollectionView.ItemsSource = await _api.GetUserPromoCodesAsync(userId.Value);
 
         var stats = await _api.GetProgressStatsAsync(userId.Value);
         if (stats is not null)
@@ -237,11 +246,158 @@ public partial class ProfilePage : ContentPage
         }
     }
 
+    private void OnProfileTabCourses(object? sender, EventArgs e)
+    {
+        SetActiveProfileTab(CoursesTabButton);
+        CourseTabBlock.IsVisible = true;
+        WorkshopTabBlock.IsVisible = false;
+        CommunityPostsTabBlock.IsVisible = false;
+        GalleryTabBlock.IsVisible = false;
+        SubscribedTabBlock.IsVisible = false;
+    }
+
+    private void OnProfileTabWorkshops(object? sender, EventArgs e)
+    {
+        SetActiveProfileTab(WorkshopsTabButton);
+        CourseTabBlock.IsVisible = false;
+        WorkshopTabBlock.IsVisible = true;
+        CommunityPostsTabBlock.IsVisible = false;
+        GalleryTabBlock.IsVisible = false;
+        SubscribedTabBlock.IsVisible = false;
+    }
+
+    private void OnProfileTabPosts(object? sender, EventArgs e)
+    {
+        SetActiveProfileTab(PostsTabButton);
+        CourseTabBlock.IsVisible = false;
+        WorkshopTabBlock.IsVisible = false;
+        CommunityPostsTabBlock.IsVisible = true;
+        GalleryTabBlock.IsVisible = false;
+        SubscribedTabBlock.IsVisible = false;
+    }
+
+    private void OnProfileTabGallery(object? sender, EventArgs e)
+    {
+        SetActiveProfileTab(GalleryTabButton);
+        CourseTabBlock.IsVisible = false;
+        WorkshopTabBlock.IsVisible = false;
+        CommunityPostsTabBlock.IsVisible = false;
+        GalleryTabBlock.IsVisible = true;
+        SubscribedTabBlock.IsVisible = false;
+    }
+
+    private void OnProfileTabSubscribed(object? sender, EventArgs e)
+    {
+        SetActiveProfileTab(SubscribedTabButton);
+        CourseTabBlock.IsVisible = false;
+        WorkshopTabBlock.IsVisible = false;
+        CommunityPostsTabBlock.IsVisible = false;
+        GalleryTabBlock.IsVisible = false;
+        SubscribedTabBlock.IsVisible = true;
+    }
+
+    private void SetActiveProfileTab(Button activeButton)
+    {
+        Button[] tabButtons =
+        [
+            CoursesTabButton,
+            WorkshopsTabButton,
+            PostsTabButton,
+            GalleryTabButton,
+            SubscribedTabButton
+        ];
+
+        foreach (var button in tabButtons)
+        {
+            var isActive = button == activeButton;
+            button.BackgroundColor = Color.FromArgb(isActive ? "#1B4332" : "#FFFFFF");
+            button.TextColor = Color.FromArgb(isActive ? "#FFFFFF" : "#1B4332");
+        }
+    }
+
+    private async void OnSubscribedHobbyTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Grid grid || grid.BindingContext is not SubscribedHobbyDto subscribed)
+            return;
+        await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={subscribed.Hobby.Id}");
+    }
+
+    private async void OnHobbyCardTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Grid grid || grid.BindingContext is not HobbyEntity hobby)
+            return;
+        await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobby.Id}");
+    }
+
+    private async void OnCopyPromoClicked(object? sender, EventArgs e)
+    {
+        if (sender is Button button && button.CommandParameter is string code)
+        {
+            await Clipboard.Default.SetTextAsync(code);
+            ShowStatus("Промокод скопійовано.", true);
+        }
+    }
+
     private async void OnEditCreatedCourseClicked(object? sender, EventArgs e)
     {
         if (sender is not Button button || button.CommandParameter is not Guid hobbyId)
             return;
         await Shell.Current.GoToAsync($"CourseEditorPage?hobbyId={hobbyId}");
+    }
+
+    private async void OnEditCommunityPostClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button button || button.CommandParameter is not CommunityPostDto post)
+            return;
+        var userId = _auth.CurrentUserId;
+        if (userId is null)
+            return;
+
+        var title = await DisplayPromptAsync("Редагувати допис", "Назва", initialValue: post.Title);
+        if (string.IsNullOrWhiteSpace(title))
+            return;
+        var description = await DisplayPromptAsync("Редагувати допис", "Опис", initialValue: post.Description);
+
+        var replaceMedia = await DisplayAlertAsync(
+            "Медіафайл",
+            "Замінити фото або відео допису?",
+            "Замінити",
+            "Залишити");
+        var mediaUrl = post.MediaUrl;
+        var mediaType = post.MediaType;
+        if (replaceMedia)
+        {
+            var file = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = "Оберіть нове фото або відео",
+                FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
+                {
+                    [DevicePlatform.Android] = ["image/*", "video/*"],
+                    [DevicePlatform.iOS] = ["public.image", "public.movie"],
+                    [DevicePlatform.MacCatalyst] = ["public.image", "public.movie"],
+                    [DevicePlatform.WinUI] = [".jpg", ".jpeg", ".png", ".gif", ".mp4", ".mov", ".webm"]
+                })
+            });
+            if (file is not null)
+            {
+                var media = await _api.UploadMediaAsync(userId.Value, file, title);
+                if (media is not null)
+                {
+                    mediaUrl = media.Url;
+                    mediaType = media.MediaType;
+                }
+            }
+        }
+
+        await _api.UpdateCommunityPostAsync(post.Id, new UpdateProjectDto
+        {
+            UserId = userId.Value,
+            Title = title,
+            Description = description ?? string.Empty,
+            MediaUrl = mediaUrl,
+            MediaType = mediaType
+        });
+        await LoadCourseSectionsAsync();
     }
 
     private async void OnLogoutClicked(object? sender, EventArgs e)

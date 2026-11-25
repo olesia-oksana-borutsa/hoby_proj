@@ -67,7 +67,10 @@ public class HobbiesController : ControllerBase
             ActivityType = dto.ActivityType ?? "Calm",
             CoverImageUrl = dto.CoverImageUrl,
             ImageUrl = dto.CoverImageUrl,
-            IsCourse = dto.IsCourse
+            IsCourse = dto.IsCourse,
+            IsWorkshop = dto.IsWorkshop,
+            StartDate = dto.StartDate,
+            DiscountPercent = Math.Clamp(dto.DiscountPercent, 0, 100)
         };
 
         AddTasks(hobby, dto.Tasks);
@@ -95,6 +98,9 @@ public class HobbiesController : ControllerBase
         hobby.CoverImageUrl = dto.CoverImageUrl;
         hobby.ImageUrl = dto.CoverImageUrl;
         hobby.IsCourse = dto.IsCourse;
+        hobby.IsWorkshop = dto.IsWorkshop;
+        hobby.StartDate = dto.StartDate;
+        hobby.DiscountPercent = Math.Clamp(dto.DiscountPercent, 0, 100);
 
         await _context.Tasks
             .Where(t => t.HobbyId == id)
@@ -199,7 +205,8 @@ public class HobbiesController : ControllerBase
             IsQuestionToAuthor = dto.IsQuestionToAuthor,
             MediaUrl = dto.MediaUrl,
             MediaType = dto.MediaType,
-            IsFinalReport = dto.IsFinalReport
+            IsFinalReport = dto.IsFinalReport,
+            ParentCommentId = dto.ParentCommentId
         };
         _context.HobbyComments.Add(comment);
         await _context.SaveChangesAsync();
@@ -207,13 +214,64 @@ public class HobbiesController : ControllerBase
     }
 
     [HttpGet("{id:guid}/comments")]
-    public async Task<ActionResult<IEnumerable<HobbyCommentEntity>>> GetComments(Guid id)
+    public async Task<ActionResult<IEnumerable<HobbyCommentEntity>>> GetComments(
+        Guid id, [FromQuery] Guid userId)
     {
-        var comments = await _context.HobbyComments
+        var all = await _context.HobbyComments
             .Where(c => c.HobbyId == id)
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
-        return Ok(comments);
+        var top = all.Where(c => c.ParentCommentId == null).ToList();
+        var hobby = await _context.Hobbies.FindAsync(id);
+        foreach (var comment in top)
+        {
+            comment.Replies = all.Where(r => r.ParentCommentId == comment.Id)
+                .OrderBy(r => r.CreatedAt).ToList();
+            comment.CanEdit = comment.UserId == userId;
+            comment.CanReply = userId != Guid.Empty &&
+                (!comment.IsQuestionToAuthor || hobby?.AuthorId == userId);
+            foreach (var reply in comment.Replies)
+            {
+                reply.CanEdit = reply.UserId == userId;
+                reply.CanReply = false;
+            }
+        }
+        return Ok(top);
+    }
+
+    [HttpPost("{id:guid}/comments/{parentId:guid}/replies")]
+    public async Task<IActionResult> ReplyToComment(Guid id, Guid parentId, ReplyCommentDto dto)
+    {
+        var parent = await _context.HobbyComments
+            .FirstOrDefaultAsync(c => c.Id == parentId && c.HobbyId == id);
+        if (parent == null)
+            return NotFound(new { message = "Коментар не знайдено" });
+
+        var hobby = await _context.Hobbies.FindAsync(id);
+        if (hobby == null)
+            return NotFound(new { message = "Курс не знайдено" });
+        if (parent.IsQuestionToAuthor && hobby.AuthorId != dto.UserId)
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Відповідати на питання автора може лише автор курсу" });
+
+        var user = await _context.Users.FindAsync(dto.UserId);
+        if (user == null)
+            return BadRequest(new { message = "Користувача не знайдено" });
+        if (string.IsNullOrWhiteSpace(dto.Text))
+            return BadRequest(new { message = "Текст відповіді є обов'язковим" });
+
+        var reply = new HobbyCommentEntity
+        {
+            HobbyId = id,
+            UserId = dto.UserId,
+            AuthorName = string.IsNullOrWhiteSpace(dto.AuthorName) ? user.FullName : dto.AuthorName.Trim(),
+            Text = dto.Text.Trim(),
+            IsQuestionToAuthor = parent.IsQuestionToAuthor,
+            ParentCommentId = parentId
+        };
+        _context.HobbyComments.Add(reply);
+        await _context.SaveChangesAsync();
+        return Ok(reply);
     }
 
     [HttpPut("comments/{commentId:guid}")]
@@ -223,7 +281,8 @@ public class HobbiesController : ControllerBase
         if (comment == null)
             return NotFound(new { message = "Коментар не знайдено" });
         if (comment.UserId != dto.UserId)
-            return Forbid();
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Редагувати можна лише власний коментар" });
         if (string.IsNullOrWhiteSpace(dto.Text))
             return BadRequest(new { message = "Текст коментаря є обов'язковим" });
 
@@ -274,8 +333,23 @@ public class HobbiesController : ControllerBase
         return Ok(hobbies);
     }
 
+    [HttpGet("hot")]
+    public async Task<ActionResult<IEnumerable<HobbyEntity>>> GetHotEvents()
+    {
+        var now = DateTime.UtcNow;
+        var soon = now.AddHours(72);
+        var hobbies = await _context.Hobbies
+            .Include(h => h.Tasks)
+            .Where(h =>
+                h.DiscountPercent > 0 ||
+                (h.StartDate != null && h.StartDate > now && h.StartDate <= soon))
+            .OrderBy(h => h.StartDate)
+            .ToListAsync();
+        return Ok(hobbies);
+    }
+
     [HttpGet("subscribed/{userId:guid}")]
-    public async Task<ActionResult<IEnumerable<HobbyEntity>>> GetSubscribedHobbies(Guid userId)
+    public async Task<ActionResult<IEnumerable<SubscribedHobbyDto>>> GetSubscribedHobbies(Guid userId)
     {
         var ids = await _context.HobbySubscriptions
             .Where(s => s.UserId == userId)
@@ -284,7 +358,24 @@ public class HobbiesController : ControllerBase
         var hobbies = await _context.Hobbies.Include(h => h.Tasks)
             .Where(h => ids.Contains(h.Id))
             .ToListAsync();
-        return Ok(hobbies);
+        var result = new List<SubscribedHobbyDto>();
+        foreach (var hobby in hobbies)
+        {
+            var author = await _context.Users.FindAsync(hobby.AuthorId);
+            var total = hobby.Tasks.Count;
+            var taskIds = hobby.Tasks.Select(t => t.Id).ToHashSet();
+            var completed = await _context.UserProgresses.CountAsync(p =>
+                p.UserId == userId && p.IsCompleted && taskIds.Contains(p.TaskId));
+            result.Add(new SubscribedHobbyDto
+            {
+                Hobby = hobby,
+                AuthorName = author?.FullName,
+                CompletedTaskCount = completed,
+                TotalTaskCount = total,
+                ProgressPercent = total == 0 ? 0 : (int)Math.Round(completed * 100d / total)
+            });
+        }
+        return Ok(result);
     }
 
     [HttpPost("{id:guid}/rating")]
@@ -386,17 +477,9 @@ public class HobbiesController : ControllerBase
 
     // 2. Отримати одне конкретне хобі за його ID (з усіма завданнями/челенджами)
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<HobbyEntity>> GetHobbyById(Guid id)
+    public async Task<ActionResult<HobbyDetailsDto>> GetHobbyById(
+        Guid id, [FromQuery] Guid userId)
     {
-        var hobby = await _context.Hobbies
-            .Include(h => h.Tasks.OrderBy(t => t.OrderIndex))
-            .FirstOrDefaultAsync(h => h.Id == id);
-
-        if (hobby == null)
-        {
-            return NotFound(new { message = "Хобі не знайдено" });
-        }
-
-        return Ok(hobby);
+        return await GetHobbyDetails(id, userId);
     }
 }
