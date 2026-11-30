@@ -12,6 +12,7 @@
     Shell.TabBarBackgroundColor="#FFFFFF"
     Shell.TabBarTitleColor="#1B4332"
     Shell.TabBarUnselectedColor="#7A7A7A"
+    Shell.TabBarIsVisible="False"
     Title="HobbyPlatform">
 
     <TabBar>
@@ -23,6 +24,12 @@
         </Tab>
         <Tab Title="Акції та старти">
             <ShellContent ContentTemplate="{DataTemplate views:HotEventsPage}" Route="HotEventsPage" />
+        </Tab>
+        <Tab Title="Тося — AI-Порадник хобі">
+            <ShellContent ContentTemplate="{DataTemplate views:AiAdvisorPage}" Route="AiAdvisorPage" />
+        </Tab>
+        <Tab Title="Мапа крафту">
+            <ShellContent ContentTemplate="{DataTemplate views:CraftMapPage}" Route="CraftMapPage" />
         </Tab>
         <Tab Title="Профіль">
             <ShellContent ContentTemplate="{DataTemplate views:ProfilePage}" Route="ProfilePage" />

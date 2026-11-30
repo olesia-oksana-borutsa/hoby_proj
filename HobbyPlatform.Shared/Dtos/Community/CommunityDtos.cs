@@ -34,7 +34,18 @@ public class CommunityPostDto
     public int LikeCount { get; set; }
     public bool IsLiked { get; set; }
     public bool IsOwnPost { get; set; }
-    public List<ProjectCommentEntity> Comments { get; set; } = [];
+    public List<CommunityCommentDto> Comments { get; set; } = [];
+}
+
+public class CommunityCommentDto
+{
+    public Guid Id { get; set; }
+    public Guid ProjectId { get; set; }
+    public Guid UserId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public string? AuthorAvatarUrl { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 }
 
 public class UpdateProjectDto

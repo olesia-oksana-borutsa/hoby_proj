@@ -3,6 +3,7 @@ using HobbyPlatform.Shared.Dtos.User;
 using HobbyPlatform.Shared.Dtos.Community;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Entities;
+using HobbyPlatform.Client.Helpers;
 
 namespace HobbyPlatform.Client.Views;
 
@@ -27,10 +28,12 @@ public partial class ProfilePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await AnimationHelper.AnimatePageEntryAsync(PageContent);
         if (_isEditing)
             return;
 
         await LoadProfileAsync();
+        AnimationHelper.AttachPressAnimations(PageContent);
     }
 
     private void OnEditToggleClicked(object? sender, EventArgs e)
@@ -238,8 +241,6 @@ public partial class ProfilePage : ContentPage
         var stats = await _api.GetProgressStatsAsync(userId.Value);
         if (stats is not null)
         {
-            StatsLevelLabel.Text = $"Рівень {stats.Level}";
-            StatsXpLabel.Text = $"{stats.TotalXp} XP";
             StatsTasksLabel.Text = stats.CompletedTasks.ToString();
             XpProgress.Progress = stats.ProgressToNextLevel;
             XpLabel.Text = $"{stats.TotalXp} XP";
@@ -319,6 +320,7 @@ public partial class ProfilePage : ContentPage
     {
         if (sender is not Grid grid || grid.BindingContext is not SubscribedHobbyDto subscribed)
             return;
+        await AnimationHelper.AnimatePressAsync(grid);
         await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={subscribed.Hobby.Id}");
     }
 
@@ -326,8 +328,17 @@ public partial class ProfilePage : ContentPage
     {
         if (sender is not Grid grid || grid.BindingContext is not HobbyEntity hobby)
             return;
+        await AnimationHelper.AnimatePressAsync(grid);
         await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobby.Id}");
     }
+
+    private async void OnBrowseCoursesClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//MainPage");
+    }
+
+    private async void OnOpenCommunityClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync("//CommunityPage");
 
     private async void OnCopyPromoClicked(object? sender, EventArgs e)
     {
@@ -457,13 +468,12 @@ public partial class ProfilePage : ContentPage
         ExperienceEntry.Text = profile.Experience;
         BioEditor.Text = profile.Bio;
 
-        NameLabel.Text = Shown(profile.FullName);
-        OccupationLabel.Text = Shown(profile.Occupation);
         PhoneLabel.Text = Shown(profile.PhoneNumber);
         BioLabel.Text = Shown(profile.Bio);
         ExperienceLabel.Text = Shown(profile.Experience);
 
         HeaderNameLabel.Text = string.IsNullOrWhiteSpace(profile.FullName) ? "Без імені" : profile.FullName;
+        ProfileEmailLabel.Text = string.IsNullOrWhiteSpace(profile.Email) ? "Електронну пошту не вказано" : profile.Email;
         HeaderOccupationLabel.Text = Shown(profile.Occupation);
         LevelLabel.Text = $"Рівень {Math.Max(profile.Level, 1)}";
 
@@ -498,8 +508,8 @@ public partial class ProfilePage : ContentPage
         EditToggleButton.Text = editing ? "⚙️" : "Редагувати";
         AvatarHint.IsVisible = editing;
 
-        NameLabel.IsVisible = !editing;
-        OccupationLabel.IsVisible = !editing;
+        HeaderNameLabel.IsVisible = !editing;
+        HeaderOccupationLabel.IsVisible = !editing;
         PhoneLabel.IsVisible = !editing;
         BioLabel.IsVisible = !editing;
         ExperienceLabel.IsVisible = !editing;
@@ -548,7 +558,7 @@ public partial class ProfilePage : ContentPage
     private void ShowStatus(string message, bool success)
     {
         StatusLabel.Text = message;
-        StatusLabel.TextColor = Color.FromArgb(success ? "#2D6A4F" : "#C44536");
+        StatusLabel.TextColor = Color.FromArgb(success ? "#1B4332" : "#C44536");
         StatusLabel.IsVisible = true;
     }
 

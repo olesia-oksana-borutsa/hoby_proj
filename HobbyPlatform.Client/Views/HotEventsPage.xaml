@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.HotEventsPage"
              Title="Акції та старти"
              Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
              BackgroundColor="#FAF8F5">
-    <ScrollView>
+    <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" SelectedTab="HotEventsPage" />
+        <Grid Grid.Row="1">
+        <controls:DecorativeSidePattern ZIndex="-1" />
+        <ScrollView x:Name="PageContent" MaximumWidthRequest="1140"
+                    HorizontalOptions="Center">
         <VerticalStackLayout Padding="16" Spacing="14">
-            <Border StrokeThickness="0" StrokeShape="RoundRectangle 16"
+            <Border Style="{StaticResource CraftCardBorderStyle}" StrokeThickness="0" StrokeShape="RoundRectangle 16"
                     BackgroundColor="#1B4332" Padding="20,18">
                 <VerticalStackLayout Spacing="6">
                     <Label Text="Гарячі старти найближчих 72 годин"
@@ -18,15 +25,19 @@
             </Border>
             <Label Text="Акції та близькі старти" FontSize="24"
                    FontAttributes="Bold" TextColor="#1B4332" />
-            <Label x:Name="StatusLabel" TextColor="#7A7A7A" IsVisible="False" />
             <CollectionView x:Name="HotCollectionView">
+                <CollectionView.EmptyView>
+                    <controls:EmptyStateView Message="Тут поки немає активних акцій чи стартів"
+                                              ActionText="Оновити список"
+                                              ActionClicked="OnRefreshClicked" />
+                </CollectionView.EmptyView>
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="3"
                                      HorizontalItemSpacing="14" VerticalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0" Padding="0" StrokeThickness="0"
+                        <Border Style="{StaticResource CraftCardBorderStyle}" Margin="0" Padding="0" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
                             <Grid RowDefinitions="190,Auto" RowSpacing="0">
                                 <Border Grid.Row="0" StrokeThickness="0"
@@ -46,6 +57,26 @@
                                                     <Setter Property="IsVisible" Value="False" />
                                                 </DataTrigger>
                                             </Border.Triggers>
+                                        </Border>
+                                        <Border WidthRequest="34" HeightRequest="34" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 17" BackgroundColor="#FFFFFF"
+                                                HorizontalOptions="Start" VerticalOptions="Start" Margin="10">
+                                            <Path Data="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"
+                                                  WidthRequest="19" HeightRequest="19" Aspect="Uniform"
+                                                  Fill="Transparent" Stroke="#1B4332" StrokeThickness="1.8"
+                                                  HorizontalOptions="Center" VerticalOptions="Center">
+                                                <Path.Triggers>
+                                                    <DataTrigger TargetType="Path" Binding="{Binding IsFavorite}" Value="True">
+                                                        <Setter Property="Fill" Value="#1B4332" />
+                                                        <Setter Property="Stroke" Value="#1B4332" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Path.Triggers>
+                                            </Path>
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnCardFavoriteClicked"
+                                                                      CommandParameter="{Binding Id}" />
+                                            </Border.GestureRecognizers>
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -70,5 +101,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+        </Grid>
+    </Grid>
 </ContentPage>

@@ -4,7 +4,8 @@
              x:Class="HobbyPlatform.Client.Views.CourseEditorPage"
              Title="Курс / майстерклас"
              BackgroundColor="#FAF8F5"
-             Shell.NavBarIsVisible="False">
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="14">
             <Label Text="Створити курс / майстерклас" FontSize="24" FontAttributes="Bold" TextColor="#1B4332" />
@@ -45,6 +46,55 @@
                     <x:String>У групі</x:String>
                 </Picker.Items>
             </Picker>
+            <Border Padding="12" Stroke="#1B4332" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                        <Label Text="Офлайн-заняття" FontAttributes="Bold" TextColor="#222222" />
+                        <Label Text="Зустріч наживо у студії або майстерні"
+                               FontSize="12" TextColor="#7A7A7A" />
+                    </VerticalStackLayout>
+                    <Switch x:Name="IsOfflineSwitch" Grid.Column="1" OnColor="#1B4332"
+                            ThumbColor="#FFFFFF"
+                            VerticalOptions="Center" Toggled="OnOfflineToggled" />
+                </Grid>
+            </Border>
+            <Border x:Name="LocationAddressPanel" IsVisible="False" Opacity="0"
+                    Padding="12" Stroke="#1B4332" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Адреса проведення" FontAttributes="Bold" TextColor="#1B4332" />
+                    <Entry x:Name="LocationAddressEntry"
+                           Placeholder="Введіть місто, вулицю та номер будинку, наприклад: Львів, вул. Вірменська, 15"
+                           BackgroundColor="#FFFFFF" TextColor="#222222"
+                           PlaceholderColor="#7A7A7A"
+                           TextChanged="OnLocationAddressChanged" />
+                    <Border x:Name="AddressSuggestionsPanel" IsVisible="False"
+                            Padding="4" Stroke="#EAE5DC" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF">
+                        <VerticalStackLayout Spacing="6">
+                            <Label x:Name="AddressSuggestionsStatusLabel" IsVisible="False"
+                                   Padding="8" FontSize="12" TextColor="#7A7A7A" />
+                            <CollectionView x:Name="AddressSuggestionsView"
+                                            HeightRequest="0"
+                                            SelectionMode="Single"
+                                            SelectionChanged="OnAddressSuggestionSelected">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10,8" StrokeThickness="0"
+                                                BackgroundColor="#FFFFFF">
+                                            <Label Text="{Binding Address}" TextColor="#222222"
+                                                   FontSize="14" />
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Label Text="Точка автоматично з'явиться на карті майстер-класу."
+                           FontSize="12" TextColor="#7A7A7A" />
+                </VerticalStackLayout>
+            </Border>
             <Entry x:Name="CostEntry" Placeholder="Ціна / місяць" Keyboard="Numeric"
                    BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
             <Entry x:Name="DiscountEntry" Placeholder="Акційна знижка від автора (%)" Keyboard="Numeric"

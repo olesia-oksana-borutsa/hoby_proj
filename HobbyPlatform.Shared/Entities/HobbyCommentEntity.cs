@@ -15,6 +15,8 @@ public class HobbyCommentEntity
     public bool IsFinalReport { get; set; }
     public Guid? ParentCommentId { get; set; }
     [NotMapped]
+    public string? AvatarUrl { get; set; }
+    [NotMapped]
     public ICollection<HobbyCommentEntity> Replies { get; set; } = new List<HobbyCommentEntity>();
     [NotMapped]
     public bool CanEdit { get; set; }

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:converters="clr-namespace:HobbyPlatform.Client.Converters"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
+             x:Class="HobbyPlatform.Client.Views.UserPublicProfilePage"
+             Title="Профіль користувача"
+             BackgroundColor="#FAF8F5"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <ContentPage.Resources>
+        <converters:InitialsConverter x:Key="InitialsConverter" />
+        <converters:MediaTypeToBoolConverter x:Key="MediaTypeConverter" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" />
+        <Grid Grid.Row="1">
+            <controls:DecorativeSidePattern ZIndex="-1" />
+            <ScrollView>
+                <VerticalStackLayout MaximumWidthRequest="1140" HorizontalOptions="Center"
+                                     Padding="20" Spacing="22">
+                    <Border Style="{StaticResource CraftCardBorderStyle}" Padding="22"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                            BackgroundColor="#FFFFFF">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+                            <Grid ColumnDefinitions="96,*" ColumnSpacing="18">
+                                <Border WidthRequest="96" HeightRequest="96" Stroke="#1B4332"
+                                        StrokeThickness="1" StrokeShape="RoundRectangle 48"
+                                        BackgroundColor="#1B4332" VerticalOptions="Start">
+                                    <Grid>
+                                        <Label x:Name="InitialsLabel" TextColor="#FFFFFF"
+                                               FontSize="26" FontAttributes="Bold"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                        <Image x:Name="AvatarImage" Aspect="AspectFill" />
+                                    </Grid>
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="7">
+                                    <Label x:Name="FullNameLabel" FontSize="23" FontAttributes="Bold"
+                                           TextColor="#222222" />
+                                    <Label Text="Публічний профіль" FontSize="13"
+                                           TextColor="#7A7A7A" />
+                                    <Label x:Name="BioLabel" TextColor="#222222"
+                                           LineBreakMode="WordWrap" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Border Grid.Column="1" Padding="18" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 14" BackgroundColor="#FAF8F5">
+                                <VerticalStackLayout Spacing="10">
+                                    <Border HorizontalOptions="Start" BackgroundColor="#1B4332"
+                                            Padding="10,5" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 12">
+                                        <Label x:Name="LevelLabel" TextColor="#FFFFFF"
+                                               FontAttributes="Bold" />
+                                    </Border>
+                                    <ProgressBar x:Name="XpProgress" ProgressColor="#C86D51" />
+                                    <Label x:Name="XpLabel" TextColor="#1B4332"
+                                           FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Створені курси" FontSize="21" FontAttributes="Bold"
+                               TextColor="#1B4332" />
+                        <FlexLayout x:Name="CoursesLayout" Wrap="Wrap" JustifyContent="Start"
+                                    AlignItems="Start" BindableLayout.ItemsSource="{Binding CreatedCourses}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Тут поки немає курсів" TextColor="#7A7A7A" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border WidthRequest="300" Margin="0,0,14,14" Padding="0"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                            BackgroundColor="#FFFFFF" Style="{StaticResource CraftCardBorderStyle}">
+                                        <VerticalStackLayout Spacing="0">
+                                            <Image Source="{Binding CoverImageUrl}" HeightRequest="180"
+                                                   Aspect="AspectFill" />
+                                            <VerticalStackLayout Padding="12" Spacing="6">
+                                                <Label Text="{Binding Title}" FontAttributes="Bold"
+                                                       TextColor="#222222" MaxLines="2" />
+                                                <Label Text="{Binding Category}" FontSize="12"
+                                                       TextColor="#7A7A7A" />
+                                                <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                       TextColor="#1B4332" FontAttributes="Bold" />
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Майстер-класи" FontSize="21" FontAttributes="Bold"
+                               TextColor="#1B4332" />
+                        <FlexLayout x:Name="WorkshopsLayout" Wrap="Wrap" JustifyContent="Start"
+                                    AlignItems="Start" BindableLayout.ItemsSource="{Binding Workshops}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Тут поки немає майстер-класів" TextColor="#7A7A7A" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border WidthRequest="300" Margin="0,0,14,14" Padding="0"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                            BackgroundColor="#FFFFFF" Style="{StaticResource CraftCardBorderStyle}">
+                                        <VerticalStackLayout Spacing="0">
+                                            <Image Source="{Binding CoverImageUrl}" HeightRequest="180"
+                                                   Aspect="AspectFill" />
+                                            <VerticalStackLayout Padding="12" Spacing="6">
+                                                <Label Text="{Binding Title}" FontAttributes="Bold"
+                                                       TextColor="#222222" MaxLines="2" />
+                                                <Label Text="{Binding Category}" FontSize="12"
+                                                       TextColor="#7A7A7A" />
+                                                <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                       TextColor="#1B4332" FontAttributes="Bold" />
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Дописи" FontSize="21" FontAttributes="Bold"
+                               TextColor="#1B4332" />
+                        <VerticalStackLayout x:Name="PostsLayout" Spacing="14"
+                                             BindableLayout.ItemsSource="{Binding Posts}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Тут поки немає дописів" TextColor="#7A7A7A" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Border MaximumWidthRequest="560" HorizontalOptions="Center"
+                                            Padding="14" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF"
+                                            Style="{StaticResource CraftCardBorderStyle}">
+                                        <VerticalStackLayout Spacing="10">
+                                            <Label Text="{Binding Title}" FontSize="18"
+                                                   FontAttributes="Bold" TextColor="#222222" />
+                                            <Label Text="{Binding Description}" TextColor="#222222" />
+                                            <Image Source="{Binding MediaUrl}" Aspect="AspectFill"
+                                                   HeightRequest="380"
+                                                   IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}" />
+                                            <toolkit:MediaElement ShouldShowPlaybackControls="True"
+                                                                  ShouldAutoPlay="False" HeightRequest="260"
+                                                                  IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Video}">
+                                                <toolkit:MediaElement.Triggers>
+                                                    <DataTrigger TargetType="toolkit:MediaElement"
+                                                                 Binding="{Binding MediaType}" Value="Video">
+                                                        <Setter Property="Source" Value="{Binding MediaUrl}" />
+                                                    </DataTrigger>
+                                                </toolkit:MediaElement.Triggers>
+                                            </toolkit:MediaElement>
+                                            <Label Text="{Binding CreatedAt, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
+                                                   FontSize="12" TextColor="#7A7A7A" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+    </Grid>
+</ContentPage>

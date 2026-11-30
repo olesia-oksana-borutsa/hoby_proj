@@ -109,8 +109,20 @@ namespace HobbyPlatform.API.Migrations
                     b.Property<bool>("IsCourse")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsOffline")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<bool>("IsWorkshop")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double");
+
+                    b.Property<string>("LocationAddress")
+                        .HasColumnType("longtext");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double");
 
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("datetime(6)");

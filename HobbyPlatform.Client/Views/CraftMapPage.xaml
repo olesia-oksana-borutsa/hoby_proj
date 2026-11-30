@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
+             x:Class="HobbyPlatform.Client.Views.CraftMapPage"
+             Title="Мапа крафту"
+             BackgroundColor="#FAF8F5"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" SelectedTab="CraftMapPage" />
+        <Grid Grid.Row="1">
+            <controls:DecorativeSidePattern ZIndex="-1" />
+            <ScrollView x:Name="PageContent">
+                <VerticalStackLayout MaximumWidthRequest="1140" HorizontalOptions="Center"
+                                     Padding="20" Spacing="18">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Мапа крафту Львова" FontSize="26"
+                               FontAttributes="Bold" TextColor="#1B4332" />
+                        <Label Text="Крамниці матеріалів, творчі студії та офлайн-майстер-класи поруч."
+                               TextColor="#7A7A7A" LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                        <HorizontalStackLayout Spacing="8">
+                            <Button x:Name="AllPlacesFilter" Text="Усі місця"
+                                    CommandParameter="All" Clicked="OnFilterClicked"
+                                    CornerRadius="18" Padding="14,8" />
+                            <Button x:Name="CraftShopsFilter" Text="Крафтові магазинчики"
+                                    CommandParameter="Крафтова крамниця" Clicked="OnFilterClicked"
+                                    CornerRadius="18" Padding="14,8" />
+                            <Button x:Name="StudiosFilter" Text="Творчі студії"
+                                    CommandParameter="Творча студія" Clicked="OnFilterClicked"
+                                    CornerRadius="18" Padding="14,8" />
+                            <Button x:Name="WorkshopsFilter" Text="Офлайн майстер-класи"
+                                    CommandParameter="Майстер-клас" Clicked="OnFilterClicked"
+                                    CornerRadius="18" Padding="14,8" />
+                        </HorizontalStackLayout>
+                    </ScrollView>
+
+                    <Border Style="{StaticResource CraftCardBorderStyle}" Padding="12"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                            BackgroundColor="#FFFFFF">
+                        <Border Stroke="#EAE5DC" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12" Padding="0"
+                                BackgroundColor="#FAF8F5">
+                            <WebView x:Name="CraftMapWebView" HeightRequest="460"
+                                     HorizontalOptions="Fill" VerticalOptions="Fill" />
+                        </Border>
+                    </Border>
+
+                    <Label Text="Місця для натхнення" FontSize="21"
+                           FontAttributes="Bold" TextColor="#1B4332" />
+                    <Label x:Name="StatusLabel" IsVisible="False"
+                           TextColor="#7A7A7A" />
+                    <CollectionView x:Name="CraftPlacesCollectionView" HeightRequest="330">
+                        <CollectionView.EmptyView>
+                            <Border Padding="18" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
+                                <Label Text="Для цього фільтра місць поки немає."
+                                       TextColor="#7A7A7A" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout Orientation="Vertical" Span="3"
+                                             HorizontalItemSpacing="14" VerticalItemSpacing="14" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CraftCardBorderStyle}"
+                                        HeightRequest="310" Padding="14"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                        BackgroundColor="#FFFFFF">
+                                    <VerticalStackLayout Spacing="8">
+                                        <Border x:Name="PlaceTypeBadge" HorizontalOptions="Start"
+                                                BackgroundColor="#1B4332" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 10" Padding="9,4">
+                                            <Label Text="{Binding Type}" TextColor="#FFFFFF"
+                                                   FontSize="11" FontAttributes="Bold" />
+                                            <Border.Triggers>
+                                                <DataTrigger TargetType="Border" Binding="{Binding Type}"
+                                                             Value="Майстер-клас">
+                                                    <Setter Property="BackgroundColor" Value="#C86D51" />
+                                                </DataTrigger>
+                                            </Border.Triggers>
+                                        </Border>
+                                        <Label Text="{Binding Title}" FontSize="16"
+                                               FontAttributes="Bold" TextColor="#222222"
+                                               MaxLines="2" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Address}" FontSize="12"
+                                               TextColor="#1B4332" MaxLines="2" />
+                                        <Label Text="{Binding Description}" FontSize="12"
+                                               TextColor="#222222" MaxLines="4"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding ScheduleInfo}" FontSize="11"
+                                               TextColor="#7A7A7A" MaxLines="2" />
+                                        <Button Text="Показати на карті"
+                                                Clicked="OnShowOnMapClicked"
+                                                CommandParameter="{Binding .}"
+                                                BackgroundColor="#1B4332" TextColor="#FFFFFF"
+                                                CornerRadius="10" FontSize="12"
+                                                VerticalOptions="End" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+    </Grid>
+</ContentPage>

@@ -6,11 +6,16 @@ using HobbyPlatform.Shared.Dtos.Media;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Dtos.Community;
 using HobbyPlatform.Shared.Dtos.PromoCodes;
+using HobbyPlatform.Shared.Dtos.Ai;
+using System.Text.Json.Serialization;
 
 namespace HobbyPlatform.Client.Services;
 
+public sealed record AddressSuggestionDto(string Address, double Latitude, double Longitude);
+
 public class HobbyApiService
 {
+    private static readonly HttpClient PhotonHttp = CreatePhotonHttpClient();
     private readonly HttpClient _http;
     private readonly HttpClient _httpClient;
 
@@ -20,26 +25,134 @@ public class HobbyApiService
         _httpClient = http;
     }
 
-    public async Task<List<HobbyEntity>> GetHobbiesAsync(string? search = null)
+    public async Task<List<HobbyEntity>> GetHobbiesAsync(string? search = null, Guid userId = default)
     {
         var url = "api/Hobbies";
+        var query = new List<string>();
         if (!string.IsNullOrWhiteSpace(search))
-            url += "?search=" + Uri.EscapeDataString(search.Trim());
+            query.Add("search=" + Uri.EscapeDataString(search.Trim()));
+        if (userId != Guid.Empty)
+            query.Add($"userId={userId}");
+        if (query.Count > 0)
+            url += "?" + string.Join("&", query);
 
         var hobbies = await _http.GetFromJsonAsync<List<HobbyEntity>>(url, ApiHttp.Options);
         return hobbies ?? [];
     }
 
-    public async Task<List<HobbyEntity>> GetHotEventsAsync()
+    public async Task<AiAdvisorResponseDto> SendAiMessageAsync(AiAdvisorRequestDto request)
+    {
+        try
+        {
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+            using var response = await _http.PostAsJsonAsync(
+                "api/AiAdvisor/chat", request, ApiHttp.Options, timeoutCts.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AiAdvisorResponseDto
+                {
+                    ReplyText = "Сервіс AI тимчасово недоступний. Спробуйте ще раз трохи пізніше."
+                };
+            }
+
+            return await response.Content.ReadFromJsonAsync<AiAdvisorResponseDto>(
+                      ApiHttp.Options, timeoutCts.Token)
+                   ?? new AiAdvisorResponseDto
+                   {
+                       ReplyText = "Не вдалося прочитати відповідь AI. Спробуйте ще раз."
+                   };
+        }
+        catch (OperationCanceledException)
+        {
+            return new AiAdvisorResponseDto
+            {
+                ReplyText = "Сервер не відповів вчасно. Спробуйте ще раз трохи пізніше."
+            };
+        }
+        catch (HttpRequestException)
+        {
+            return new AiAdvisorResponseDto
+            {
+                ReplyText = "Не вдалося з'єднатися з сервером AI. Перевірте підключення."
+            };
+        }
+    }
+
+    public async Task<List<HobbyEntity>> GetHotEventsAsync(Guid userId = default)
     {
         return await _http.GetFromJsonAsync<List<HobbyEntity>>(
-            "api/Hobbies/hot", ApiHttp.Options) ?? [];
+            userId == Guid.Empty ? "api/Hobbies/hot" : $"api/Hobbies/hot?userId={userId}",
+            ApiHttp.Options) ?? [];
+    }
+
+    public async Task<UserPublicProfileDto?> GetPublicProfileAsync(Guid userId)
+    {
+        return await _http.GetFromJsonAsync<UserPublicProfileDto>(
+            $"api/UserProfile/{userId}/public", ApiHttp.Options);
     }
 
     public async Task<HobbyDetailsDto?> GetHobbyDetailsAsync(Guid hobbyId, Guid userId)
     {
         return await _http.GetFromJsonAsync<HobbyDetailsDto>(
             $"api/Hobbies/{hobbyId}/details?userId={userId}", ApiHttp.Options);
+    }
+
+    public async Task<List<HobbyLocationDto>> GetHobbyLocationsAsync(Guid hobbyId)
+    {
+        return await _http.GetFromJsonAsync<List<HobbyLocationDto>>(
+            $"api/Hobbies/{hobbyId}/locations", ApiHttp.Options) ?? [];
+    }
+
+    public async Task<List<CraftPlaceDto>> GetCraftPlacesAsync()
+    {
+        return await _http.GetFromJsonAsync<List<CraftPlaceDto>>(
+            "api/Hobbies/craft-places", ApiHttp.Options) ?? [];
+    }
+
+    public async Task<List<AddressSuggestionDto>> SearchAddressSuggestionsAsync(
+        string query,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return [];
+
+        var url = $"https://photon.komoot.io/api/?q={Uri.EscapeDataString(query.Trim())}&limit=5";
+        var response = await PhotonHttp.GetFromJsonAsync<PhotonResponse>(
+            url, cancellationToken);
+
+        return response?.Features
+            .Where(feature => feature.Geometry?.Coordinates is { Length: >= 2 } &&
+                feature.Properties is not null)
+            .Select(feature =>
+            {
+                var properties = feature.Properties!;
+                return new AddressSuggestionDto(
+                    FormatAddress(properties),
+                    feature.Geometry!.Coordinates[1],
+                    feature.Geometry.Coordinates[0]);
+            })
+            .Where(suggestion => !string.IsNullOrWhiteSpace(suggestion.Address))
+            .Take(5)
+            .ToList() ?? [];
+    }
+
+    private static HttpClient CreatePhotonHttpClient()
+    {
+        var client = new HttpClient();
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HobbyPlatform/1.0");
+        return client;
+    }
+
+    private static string FormatAddress(PhotonProperties properties)
+    {
+        var streetAddress = string.Join(" ", new[] { properties.Street, properties.HouseNumber }
+            .Where(part => !string.IsNullOrWhiteSpace(part)));
+        var city = string.IsNullOrWhiteSpace(properties.City)
+            ? properties.Town
+            : properties.City;
+        return string.Join(", ", new[] { properties.Name, streetAddress, city }
+            .Where(part => !string.IsNullOrWhiteSpace(part))
+            .Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
     public async Task<(HobbyEntity? Hobby, string? Error)> CreateHobbyAsync(CreateOrUpdateHobbyDto dto)
@@ -171,6 +284,45 @@ public class HobbyApiService
             new ApplyPromoCodeDto { UserId = userId, Code = code, HobbyId = hobbyId },
             ApiHttp.Options);
         return response.IsSuccessStatusCode;
+    }
+
+    private sealed class PhotonResponse
+    {
+        [JsonPropertyName("features")]
+        public List<PhotonFeature> Features { get; set; } = [];
+    }
+
+    private sealed class PhotonFeature
+    {
+        [JsonPropertyName("properties")]
+        public PhotonProperties? Properties { get; set; }
+
+        [JsonPropertyName("geometry")]
+        public PhotonGeometry? Geometry { get; set; }
+    }
+
+    private sealed class PhotonProperties
+    {
+        [JsonPropertyName("city")]
+        public string? City { get; set; }
+
+        [JsonPropertyName("town")]
+        public string? Town { get; set; }
+
+        [JsonPropertyName("street")]
+        public string? Street { get; set; }
+
+        [JsonPropertyName("housenumber")]
+        public string? HouseNumber { get; set; }
+
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+    }
+
+    private sealed class PhotonGeometry
+    {
+        [JsonPropertyName("coordinates")]
+        public double[] Coordinates { get; set; } = [];
     }
 
     public async Task<List<CommunityPostDto>> GetCommunityPostsAsync(Guid userId)

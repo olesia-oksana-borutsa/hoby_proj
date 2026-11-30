@@ -2,13 +2,25 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:converters="clr-namespace:HobbyPlatform.Client.Converters"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.HobbyDetailPage"
              Title="Курс"
              BackgroundColor="#FAF8F5"
-             Shell.NavBarIsVisible="False">
-    <ScrollView>
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <ContentPage.Resources>
+        <converters:InitialsConverter x:Key="InitialsConverter" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" />
+        <Grid Grid.Row="1">
+        <controls:DecorativeSidePattern ZIndex="-1" />
+        <ScrollView x:Name="PageContent" MaximumWidthRequest="1140"
+                    HorizontalOptions="Center">
         <VerticalStackLayout Padding="16" Spacing="14">
-            <Border StrokeShape="RoundRectangle 18" StrokeThickness="0" BackgroundColor="#FFFFFF">
+            <Border Style="{StaticResource CraftCardBorderStyle}"
+                    StrokeShape="RoundRectangle 18" StrokeThickness="0" BackgroundColor="#FFFFFF">
                 <Grid RowDefinitions="220,Auto">
                     <Image x:Name="CoverImage" Grid.Row="0" Aspect="AspectFill" />
                     <VerticalStackLayout Grid.Row="1" Padding="16" Spacing="8">
@@ -26,7 +38,11 @@
                                 <Label x:Name="DifficultyLabel" TextColor="White" FontSize="12" />
                             </Border>
                         </HorizontalStackLayout>
-                        <Label x:Name="AuthorLabel" TextColor="#7A7A7A" FontSize="12" />
+                        <Label x:Name="AuthorLabel" TextColor="#1B4332" FontSize="12">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnCourseAuthorTapped" />
+                            </Label.GestureRecognizers>
+                        </Label>
                         <Label x:Name="RatingLabel" Text="Рейтинг: 0.0 ★" TextColor="#C86D51"
                                FontAttributes="Bold" />
                         <HorizontalStackLayout x:Name="RatingButtons" Spacing="6">
@@ -41,10 +57,25 @@
                             <Button Text="5" Clicked="OnRatingClicked" WidthRequest="42" HeightRequest="42"
                                     BackgroundColor="#C86D51" TextColor="White" />
                         </HorizontalStackLayout>
-                        <Button x:Name="FavoriteButton" Text="♡ В обране" Clicked="OnFavoriteClicked"
-                                BackgroundColor="#FFFFFF" TextColor="#C86D51" BorderColor="#C86D51" BorderWidth="1" />
+                        <Border x:Name="FavoriteButton" HorizontalOptions="Start" Padding="12,8"
+                                BackgroundColor="#FFFFFF" Stroke="#1B4332" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 10">
+                            <HorizontalStackLayout Spacing="8">
+                                <Path x:Name="FavoriteHeartPath"
+                                      Data="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"
+                                      WidthRequest="20" HeightRequest="20" Aspect="Uniform"
+                                      Fill="Transparent" Stroke="#1B4332" StrokeThickness="1.8"
+                                      VerticalOptions="Center" />
+                                <Label x:Name="FavoriteLabel" Text="В обране" TextColor="#1B4332"
+                                       VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFavoriteClicked" />
+                            </Border.GestureRecognizers>
+                        </Border>
                         <Label x:Name="DescriptionLabel" TextColor="#222222" LineBreakMode="WordWrap" />
-                        <Border x:Name="PaymentBlock" Padding="12" StrokeThickness="0"
+                        <Border x:Name="PaymentBlock" Style="{StaticResource CraftCardBorderStyle}"
+                                Padding="12" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
                             <VerticalStackLayout Spacing="8">
                                 <Label x:Name="OldPriceLabel" TextColor="#7A7A7A"
@@ -68,12 +99,69 @@
                 </Grid>
             </Border>
 
+            <Border x:Name="LocationsCard" Style="{StaticResource CraftCardBorderStyle}"
+                    IsVisible="False" Padding="16" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Локації проведення та студії" FontSize="20"
+                           FontAttributes="Bold" TextColor="#1B4332" />
+                    <Border x:Name="AuthorLocationBadge" IsVisible="False"
+                            BackgroundColor="#F8ECE7" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10" Padding="10,8">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="Основна локація майстра" FontSize="12"
+                                   FontAttributes="Bold" TextColor="#C86D51" />
+                            <Label x:Name="AuthorLocationAddressLabel" TextColor="#222222"
+                                   FontSize="13" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Stroke="#EAE5DC" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 14" Padding="0"
+                            BackgroundColor="#FAF8F5">
+                        <WebView x:Name="LocationsMapWebView" HeightRequest="320"
+                                 HorizontalOptions="Fill" VerticalOptions="Fill" />
+                    </Border>
+                    <VerticalStackLayout x:Name="LocationsList" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CraftCardBorderStyle}"
+                                        Padding="12" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnLocationTapped"
+                                                              CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Spacing="4">
+                                            <Label Text="{Binding Title}" FontAttributes="Bold"
+                                                   TextColor="#222222" />
+                                            <Label Text="{Binding Address}" TextColor="#7A7A7A"
+                                                   FontSize="13" />
+                                            <Label Text="{Binding ScheduleInfo}" TextColor="#1B4332"
+                                                   FontSize="12" />
+                                        </VerticalStackLayout>
+                                        <Border Grid.Column="1" IsVisible="{Binding IsPrimaryAuthorLocation}"
+                                                BackgroundColor="#C86D51" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 9" Padding="8,5"
+                                                VerticalOptions="Start">
+                                            <Label Text="Основна локація майстра" TextColor="#FFFFFF"
+                                                   FontSize="10" FontAttributes="Bold" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
             <VerticalStackLayout x:Name="CourseStepsBlock" Spacing="10">
             <Label Text="Кроки курсу" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
             <CollectionView x:Name="StepsCollectionView">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,0,0,10" Padding="14" StrokeShape="RoundRectangle 14"
+                        <Border Style="{StaticResource CraftCardBorderStyle}"
+                                Margin="0,0,0,10" Padding="14" StrokeShape="RoundRectangle 14"
                                 StrokeThickness="0" BackgroundColor="#FFFFFF">
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
@@ -104,7 +192,8 @@
             </CollectionView>
             </VerticalStackLayout>
 
-            <Border x:Name="FinalReportBlock" IsVisible="False" Padding="16" StrokeThickness="0"
+            <Border x:Name="FinalReportBlock" Style="{StaticResource CraftCardBorderStyle}"
+                    IsVisible="False" Padding="16" StrokeThickness="0"
                     StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Поділитися результатом" FontSize="18" FontAttributes="Bold" TextColor="#1B4332" />
@@ -125,10 +214,35 @@
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="12,10" StrokeThickness="0"
+                        <Border Style="{StaticResource CraftCardBorderStyle}"
+                                Padding="12,10" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
-                            <VerticalStackLayout Spacing="3">
-                                <Label Text="{Binding AuthorName}" FontAttributes="Bold" TextColor="#222222" />
+                            <VerticalStackLayout Spacing="6">
+                                <Grid ColumnDefinitions="32,*" ColumnSpacing="8">
+                                    <Border WidthRequest="32" HeightRequest="32" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#1B4332">
+                                        <Grid>
+                                            <Label Text="{Binding AuthorName, Converter={StaticResource InitialsConverter}}"
+                                                   TextColor="#FFFFFF" FontSize="11" FontAttributes="Bold"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                                            <Image Source="{Binding AvatarUrl}" Aspect="AspectFill" />
+                                        </Grid>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnAuthorTapped"
+                                                                  CommandParameter="{Binding UserId}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                                        <Label Text="{Binding AuthorName}" FontAttributes="Bold" TextColor="#1B4332">
+                                            <Label.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnAuthorTapped"
+                                                                      CommandParameter="{Binding UserId}" />
+                                            </Label.GestureRecognizers>
+                                        </Label>
+                                        <Label Text="{Binding CreatedAt, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
+                                               FontSize="11" TextColor="#7A7A7A" />
+                                    </VerticalStackLayout>
+                                </Grid>
                                 <Label Text="{Binding Text}" TextColor="#222222" />
                                 <Button Text="Редагувати" Clicked="OnEditCommentClicked"
                                         BackgroundColor="Transparent" TextColor="#C86D51"
@@ -145,7 +259,7 @@
                                         <DataTemplate>
                                             <Border Padding="0"
                                                     StrokeThickness="0" StrokeShape="RoundRectangle 10"
-                                                    BackgroundColor="#F4F1EC">
+                                                    BackgroundColor="#FAF8F5">
                                                 <Grid ColumnDefinitions="3,*">
                                                     <Border Grid.Column="0" BackgroundColor="#C86D51"
                                                             StrokeThickness="0">
@@ -158,10 +272,36 @@
                                                         </Border.Triggers>
                                                     </Border>
                                                     <VerticalStackLayout Grid.Column="1" Padding="10,8"
-                                                                         Spacing="3">
-                                                        <Label Text="{Binding AuthorName}"
-                                                               FontAttributes="Bold" FontSize="12"
-                                                               TextColor="#222222" />
+                                                                         Spacing="5">
+                                                        <Grid ColumnDefinitions="32,*" ColumnSpacing="8">
+                                                            <Border WidthRequest="32" HeightRequest="32"
+                                                                    StrokeThickness="0" StrokeShape="RoundRectangle 16"
+                                                                    BackgroundColor="#1B4332">
+                                                                <Grid>
+                                                                    <Label Text="{Binding AuthorName, Converter={StaticResource InitialsConverter}}"
+                                                                           TextColor="#FFFFFF" FontSize="11"
+                                                                           FontAttributes="Bold" HorizontalOptions="Center"
+                                                                           VerticalOptions="Center" />
+                                                                    <Image Source="{Binding AvatarUrl}" Aspect="AspectFill" />
+                                                                </Grid>
+                                                                <Border.GestureRecognizers>
+                                                                    <TapGestureRecognizer Tapped="OnAuthorTapped"
+                                                                                          CommandParameter="{Binding UserId}" />
+                                                                </Border.GestureRecognizers>
+                                                            </Border>
+                                                            <VerticalStackLayout Grid.Column="1" Spacing="0"
+                                                                                 VerticalOptions="Center">
+                                                                <Label Text="{Binding AuthorName}" FontAttributes="Bold"
+                                                                       FontSize="12" TextColor="#1B4332">
+                                                                    <Label.GestureRecognizers>
+                                                                        <TapGestureRecognizer Tapped="OnAuthorTapped"
+                                                                                              CommandParameter="{Binding UserId}" />
+                                                                    </Label.GestureRecognizers>
+                                                                </Label>
+                                                                <Label Text="{Binding CreatedAt, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
+                                                                       FontSize="10" TextColor="#7A7A7A" />
+                                                            </VerticalStackLayout>
+                                                        </Grid>
                                                         <Label Text="{Binding Text}" TextColor="#222222" />
                                                         <Border IsVisible="{Binding IsAuthorReply}"
                                                                 BackgroundColor="#1B4332" StrokeThickness="0"
@@ -218,7 +358,8 @@
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border WidthRequest="220" Padding="8" StrokeThickness="0"
+                        <Border Style="{StaticResource CraftCardBorderStyle}"
+                                WidthRequest="220" Padding="8" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnReviewTapped" />
@@ -235,7 +376,8 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <Border x:Name="ReviewModal" IsVisible="False" Padding="16"
+            <Border x:Name="ReviewModal" Style="{StaticResource CraftCardBorderStyle}"
+                    IsVisible="False" Padding="16"
                     StrokeThickness="0" StrokeShape="RoundRectangle 18"
                     BackgroundColor="#FFFFFF">
                 <VerticalStackLayout Spacing="10">
@@ -248,5 +390,7 @@
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+        </Grid>
+    </Grid>
 </ContentPage>

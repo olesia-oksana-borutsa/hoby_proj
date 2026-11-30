@@ -1,5 +1,7 @@
 namespace HobbyPlatform.Shared.Entities;
 
+using System.ComponentModel.DataAnnotations.Schema;
+
 public class HobbyEntity
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -17,6 +19,13 @@ public class HobbyEntity
     public bool IsWorkshop { get; set; }
     public DateTime? StartDate { get; set; }
     public int DiscountPercent { get; set; }
+    public bool IsOffline { get; set; }
+    public string? LocationAddress { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+
+    [NotMapped]
+    public bool IsFavorite { get; set; }
 
     public ICollection<TaskEntity> Tasks { get; set; } = new List<TaskEntity>();
 }

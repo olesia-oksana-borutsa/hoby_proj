@@ -1,22 +1,27 @@
 using HobbyPlatform.Client.Services;
+using HobbyPlatform.Client.Helpers;
 
 namespace HobbyPlatform.Client.Views;
 
 public partial class HotEventsPage : ContentPage
 {
     private readonly HobbyApiService _api;
+    private readonly AuthService _auth;
     private IDispatcherTimer? _timer;
 
     public HotEventsPage()
     {
         InitializeComponent();
         _api = ServiceHelper.Get<HobbyApiService>();
+        _auth = ServiceHelper.Get<AuthService>();
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await AnimationHelper.AnimatePageEntryAsync(PageContent);
         await LoadAsync();
+        AnimationHelper.AttachPressAnimations(PageContent);
         _timer = Dispatcher.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(1);
         _timer.Tick += (_, _) => UpdateCountdowns();
@@ -31,10 +36,8 @@ public partial class HotEventsPage : ContentPage
 
     private async Task LoadAsync()
     {
-        var items = await _api.GetHotEventsAsync();
+        var items = await _api.GetHotEventsAsync(_auth.CurrentUserId ?? Guid.Empty);
         HotCollectionView.ItemsSource = items;
-        StatusLabel.IsVisible = items.Count == 0;
-        StatusLabel.Text = "Наразі немає активних акцій або найближчих стартів.";
     }
 
     private void UpdateCountdowns()
@@ -65,6 +68,34 @@ public partial class HotEventsPage : ContentPage
     private async void OnOpenClicked(object? sender, EventArgs e)
     {
         if (sender is Button button && button.CommandParameter is Guid hobbyId)
+        {
             await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobbyId}");
+        }
     }
+
+    private async void OnCardFavoriteClicked(object? sender, TappedEventArgs e)
+    {
+        var userId = _auth.CurrentUserId;
+        if (userId is null)
+        {
+            AppNavigator.ShowLogin();
+            return;
+        }
+        if (sender is not TapGestureRecognizer tap || tap.CommandParameter is not Guid hobbyId ||
+            HotCollectionView.ItemsSource is not IEnumerable<HobbyPlatform.Shared.Entities.HobbyEntity> items)
+            return;
+
+        if (await _api.ToggleFavoriteAsync(hobbyId, userId.Value))
+        {
+            var hobby = items.FirstOrDefault(item => item.Id == hobbyId);
+            if (hobby is not null)
+            {
+                hobby.IsFavorite = !hobby.IsFavorite;
+                HotCollectionView.ItemsSource = items.ToList();
+            }
+        }
+    }
+
+    private async void OnRefreshClicked(object? sender, EventArgs e) =>
+        await LoadAsync();
 }

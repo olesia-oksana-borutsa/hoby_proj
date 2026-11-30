@@ -3,9 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:converters="clr-namespace:HobbyPlatform.Client.Converters"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.ProfilePage"
              Title="Профіль"
              Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
              BackgroundColor="#FAF8F5">
 
     <ContentPage.Resources>
@@ -13,15 +15,20 @@
     </ContentPage.Resources>
 
     <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" SelectedTab="ProfilePage" />
+        <Grid Grid.Row="1">
+        <controls:DecorativeSidePattern ZIndex="-1" />
+        <Grid x:Name="PageContent" MaximumWidthRequest="1140" HorizontalOptions="Center"
+              RowDefinitions="Auto,*">
 
         <!-- Верхня панель -->
         <Grid Grid.Row="0"
               Padding="20,16,12,8"
-              ColumnDefinitions="*,Auto,Auto">
+              ColumnDefinitions="*,Auto">
             <Label Text="Профіль"
                    FontSize="24"
                    FontAttributes="Bold"
-                   TextColor="#1A1A1A"
+                   TextColor="#222222"
                    VerticalOptions="Center" />
             <Button Text="+ Створити курс/майстерклас"
                     Grid.Column="1"
@@ -31,124 +38,131 @@
                     FontAttributes="Bold"
                     Padding="10,6"
                     Margin="0,0,8,0" />
-            <Button x:Name="EditToggleButton"
-                    Grid.Column="2"
-                    Text="Редагувати"
-                    Clicked="OnEditToggleClicked"
-                    BackgroundColor="Transparent"
-                    TextColor="#2D6A4F"
-                    FontAttributes="Bold"
-                    HorizontalOptions="End"
-                    Padding="12,6" />
         </Grid>
 
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="20,4,20,28" Spacing="16">
 
-                <!-- Шапка профілю -->
-                <Border StrokeShape="RoundRectangle 16"
-                        StrokeThickness="0"
-                        BackgroundColor="White"
-                        Padding="20,22">
-                    <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
-                        <Border x:Name="AvatarFrame"
-                                Stroke="#2D6A4F"
-                                StrokeThickness="3"
-                                StrokeShape="RoundRectangle 48"
-                                BackgroundColor="#E7F2EB"
-                                WidthRequest="96"
-                                HeightRequest="96"
-                                Padding="0"
-                                HorizontalOptions="Center">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnAvatarTapped" />
-                            </Border.GestureRecognizers>
-                            <Grid>
-                                <Label x:Name="AvatarInitials"
-                                       Text="?"
-                                       FontSize="28"
-                                       FontAttributes="Bold"
-                                       TextColor="#2D6A4F"
-                                       HorizontalOptions="Center"
-                                       VerticalOptions="Center" />
-                                <Image x:Name="AvatarImage"
-                                       Aspect="AspectFill"
-                                       WidthRequest="96"
-                                       HeightRequest="96"
-                                       IsVisible="False" />
-                            </Grid>
-                        </Border>
-
-                        <Label x:Name="AvatarHint"
-                               Text="Натисніть на фото, щоб змінити"
-                               FontSize="12"
-                               TextColor="#6B6B6B"
-                               HorizontalTextAlignment="Center"
-                               IsVisible="False" />
-
-                        <Label x:Name="HeaderNameLabel"
-                               FontSize="22"
-                               FontAttributes="Bold"
-                               TextColor="#1A1A1A"
-                               HorizontalTextAlignment="Center" />
-                        <Label x:Name="HeaderOccupationLabel"
-                               FontSize="14"
-                               TextColor="#4A4A4A"
-                               HorizontalTextAlignment="Center" />
-
-                        <Label x:Name="LevelLabel"
-                               Text="Рівень 1"
-                               FontAttributes="Bold"
-                               TextColor="#2D6A4F"
-                               HorizontalTextAlignment="Center" />
-                        <ProgressBar x:Name="XpProgress"
-                                     Progress="0"
-                                     ProgressColor="#2D6A4F"
-                                     WidthRequest="220" />
-                        <Label x:Name="XpLabel"
-                               Text="0 XP"
-                               FontSize="12"
-                               TextColor="#6B6B6B"
-                               HorizontalTextAlignment="Center" />
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Статистика -->
-                <Border x:Name="PersonalInfoBlock" StrokeShape="RoundRectangle 14"
-                        StrokeThickness="0" BackgroundColor="White" Padding="16">
-                    <VerticalStackLayout Spacing="14">
-                        <Label Text="Особиста інформація" FontSize="16"
-                               FontAttributes="Bold" TextColor="#1B4332" />
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="Ім'я та прізвище" FontSize="12" TextColor="#7A7A7A" />
-                            <Label x:Name="NameLabel" FontSize="16" TextColor="#222222" />
+                <Border Style="{StaticResource CraftCardBorderStyle}"
+                        StrokeShape="RoundRectangle 18" StrokeThickness="0"
+                        BackgroundColor="#FFFFFF" Padding="20">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+                        <VerticalStackLayout Grid.Column="0" Spacing="10"
+                                             HorizontalOptions="Center">
+                            <Border x:Name="AvatarFrame" Stroke="#1B4332"
+                                    StrokeThickness="1" StrokeShape="RoundRectangle 48"
+                                    BackgroundColor="#E7F2EB" WidthRequest="96"
+                                    HeightRequest="96" Padding="0"
+                                    HorizontalOptions="Center">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnAvatarTapped" />
+                                </Border.GestureRecognizers>
+                                <Grid>
+                                    <Label x:Name="AvatarInitials" Text="?" FontSize="28"
+                                           FontAttributes="Bold" TextColor="#1B4332"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                    <Image x:Name="AvatarImage" Aspect="AspectFill"
+                                           WidthRequest="96" HeightRequest="96"
+                                           IsVisible="False" />
+                                </Grid>
+                            </Border>
+                            <Label x:Name="AvatarHint" Text="Натисніть на фото, щоб змінити"
+                                   FontSize="12" TextColor="#7A7A7A"
+                                   HorizontalTextAlignment="Center" IsVisible="False" />
+                            <Label x:Name="HeaderNameLabel" FontSize="22"
+                                   FontAttributes="Bold" TextColor="#222222"
+                                   HorizontalTextAlignment="Center" />
                             <Entry x:Name="NameEntry" IsVisible="False"
-                                   Placeholder="Ім'я та прізвище" PlaceholderColor="#7A7A7A"
-                                   TextColor="#222222" BackgroundColor="#FFFFFF" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="Рід зайнятості" FontSize="12" TextColor="#7A7A7A" />
-                            <Label x:Name="OccupationLabel" FontSize="16" TextColor="#222222" />
+                                   Placeholder="Ім'я та прізвище"
+                                   PlaceholderColor="#7A7A7A" TextColor="#222222"
+                                   BackgroundColor="#FFFFFF" />
+                            <Label x:Name="ProfileEmailLabel" FontSize="13"
+                                   TextColor="#7A7A7A" HorizontalTextAlignment="Center" />
+                            <Label x:Name="HeaderOccupationLabel" FontSize="13"
+                                   TextColor="#7A7A7A" HorizontalTextAlignment="Center" />
                             <Entry x:Name="OccupationEntry" IsVisible="False"
                                    Placeholder="Наприклад: студент, дизайнер"
                                    PlaceholderColor="#7A7A7A" TextColor="#222222"
                                    BackgroundColor="#FFFFFF" />
+                            <Label x:Name="BioLabel" FontSize="14" TextColor="#222222"
+                                   HorizontalTextAlignment="Center" LineBreakMode="WordWrap" />
+                            <Editor x:Name="BioEditor" IsVisible="False"
+                                    Placeholder="Коротко про себе"
+                                    PlaceholderColor="#7A7A7A" TextColor="#222222"
+                                    BackgroundColor="#FFFFFF" AutoSize="TextChanges"
+                                    MinimumHeightRequest="72" />
+                            <Button x:Name="EditToggleButton" Text="Редагувати профіль"
+                                    Clicked="OnEditToggleClicked" BackgroundColor="#1B4332"
+                                    TextColor="#FFFFFF" FontSize="13" CornerRadius="10"
+                                    Padding="12,7" />
                         </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="12"
+                                             VerticalOptions="Center">
+                            <Border BackgroundColor="#1B4332" StrokeThickness="0"
+                                    Padding="10,6" StrokeShape="RoundRectangle 10"
+                                    HorizontalOptions="Start">
+                                <Label x:Name="LevelLabel" Text="Рівень 1"
+                                       FontAttributes="Bold" TextColor="#FFFFFF" />
+                            </Border>
+                            <ProgressBar x:Name="XpProgress" Progress="0"
+                                         ProgressColor="#C86D51" />
+                            <Label x:Name="XpLabel" Text="0 XP" FontSize="13"
+                                   FontAttributes="Bold" TextColor="#222222" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label x:Name="StatsTasksLabel" Text="0"
+                                       FontAttributes="Bold" TextColor="#1B4332" />
+                                <Label Text="виконаних завдань" TextColor="#7A7A7A" />
+                            </HorizontalStackLayout>
+                            <Label Text="Активні промокоди" FontSize="15"
+                                   FontAttributes="Bold" TextColor="#1B4332" />
+                            <CollectionView x:Name="PromoCodesCollectionView" HeightRequest="190">
+                                <CollectionView.EmptyView>
+                                    <controls:EmptyStateView
+                                        Message="Промокодів поки немає"
+                                        ActionText="Переглянути курси"
+                                        ActionClicked="OnBrowseCoursesClicked" />
+                                </CollectionView.EmptyView>
+                                <CollectionView.ItemsLayout>
+                                    <LinearItemsLayout Orientation="Horizontal" ItemSpacing="8" />
+                                </CollectionView.ItemsLayout>
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 12"
+                                                BackgroundColor="#FAF8F5" Padding="10">
+                                            <VerticalStackLayout Spacing="4">
+                                                <Label Text="{Binding Code}"
+                                                       FontAttributes="Bold" TextColor="#C86D51" />
+                                                <Label Text="{Binding DiscountPercent, StringFormat='Знижка {0}%'}"
+                                                       FontSize="12" TextColor="#7A7A7A" />
+                                                <Button Text="Копіювати"
+                                                        Clicked="OnCopyPromoClicked"
+                                                        CommandParameter="{Binding Code}"
+                                                        BackgroundColor="#1B4332"
+                                                        TextColor="#FFFFFF" FontSize="11"
+                                                        Padding="8,4" CornerRadius="8" />
+                                            </VerticalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="PersonalInfoBlock" Style="{StaticResource CraftCardBorderStyle}"
+                        StrokeShape="RoundRectangle 14" StrokeThickness="0"
+                        BackgroundColor="#FFFFFF" Padding="16">
+                    <VerticalStackLayout Spacing="14">
+                        <Label Text="Додаткова інформація" FontSize="16"
+                               FontAttributes="Bold" TextColor="#1B4332" />
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Номер телефону" FontSize="12" TextColor="#7A7A7A" />
                             <Label x:Name="PhoneLabel" FontSize="16" TextColor="#222222" />
                             <Entry x:Name="PhoneEntry" IsVisible="False" Placeholder="+380"
                                    PlaceholderColor="#7A7A7A" TextColor="#222222"
                                    BackgroundColor="#FFFFFF" Keyboard="Telephone" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="Про мене" FontSize="12" TextColor="#7A7A7A" />
-                            <Label x:Name="BioLabel" FontSize="16" TextColor="#222222"
-                                   LineBreakMode="WordWrap" />
-                            <Editor x:Name="BioEditor" IsVisible="False"
-                                    Placeholder="Коротко про себе" PlaceholderColor="#7A7A7A"
-                                    TextColor="#222222" BackgroundColor="#FFFFFF"
-                                    AutoSize="TextChanges" MinimumHeightRequest="96" />
                         </VerticalStackLayout>
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Досвід" FontSize="12" TextColor="#7A7A7A" />
@@ -158,55 +172,6 @@
                                    Placeholder="Галузь або навички" PlaceholderColor="#7A7A7A"
                                    TextColor="#222222" BackgroundColor="#FFFFFF" />
                         </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
-
-                <Border StrokeShape="RoundRectangle 14" StrokeThickness="0"
-                        BackgroundColor="#FFFFFF" Padding="16">
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                        <VerticalStackLayout HorizontalOptions="Center">
-                            <Label x:Name="StatsLevelLabel" Text="Рівень 1" FontAttributes="Bold"
-                                   TextColor="#1B4332" HorizontalTextAlignment="Center" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="1" HorizontalOptions="Center">
-                            <Label x:Name="StatsXpLabel" Text="0 XP" FontAttributes="Bold"
-                                   TextColor="#C86D51" HorizontalTextAlignment="Center" />
-                            <Label Text="Досвід" FontSize="12" TextColor="#7A7A7A" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="2" HorizontalOptions="Center">
-                            <Label x:Name="StatsTasksLabel" Text="0" FontAttributes="Bold"
-                                   TextColor="#1B4332" HorizontalTextAlignment="Center" />
-                            <Label Text="Завдань" FontSize="12" TextColor="#7A7A7A" />
-                        </VerticalStackLayout>
-                    </Grid>
-                </Border>
-                <!-- Активні промокоди -->
-                <Border StrokeShape="RoundRectangle 14" StrokeThickness="0"
-                        BackgroundColor="#FFFFFF" Padding="16">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Активні промокоди" FontSize="16" FontAttributes="Bold"
-                               TextColor="#1B4332" />
-                        <CollectionView x:Name="PromoCodesCollectionView" HeightRequest="100"
-                                        EmptyView="Активних промокодів немає.">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="10" Margin="0,0,0,6" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <VerticalStackLayout>
-                                                <Label Text="{Binding Code}" FontAttributes="Bold"
-                                                       TextColor="#C86D51" />
-                                                <Label Text="{Binding DiscountPercent, StringFormat='Знижка {0}%'}"
-                                                       FontSize="12" TextColor="#7A7A7A" />
-                                            </VerticalStackLayout>
-                                            <Button Grid.Column="1" Text="Копіювати"
-                                                    Clicked="OnCopyPromoClicked" CommandParameter="{Binding Code}"
-                                                    BackgroundColor="#1B4332" TextColor="White" FontSize="12" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
                     </VerticalStackLayout>
                 </Border>
 
@@ -224,21 +189,33 @@
                 </Grid>
 
                 <!-- Курси користувача -->
-                <Border x:Name="CourseTabBlock" StrokeShape="RoundRectangle 14" StrokeThickness="0"
+                <Border x:Name="CourseTabBlock" Style="{StaticResource CraftCardBorderStyle}"
+                        StrokeShape="RoundRectangle 14" StrokeThickness="0"
                         BackgroundColor="#FFFFFF" Padding="16">
                     <VerticalStackLayout Spacing="12">
                         <Label Text="Мої створені курси" FontSize="16" FontAttributes="Bold" TextColor="#222222" />
-                        <CollectionView x:Name="CreatedCoursesCollectionView" HeightRequest="280"
-                                        EmptyView="Створених курсів ще немає.">
+                        <CollectionView x:Name="CreatedCoursesCollectionView" HeightRequest="380">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView Message="Тут поки немає створених курсів"
+                                                          ActionText="Створити курс"
+                                                          ActionClicked="OnCreateCourseClicked" />
+                            </CollectionView.EmptyView>
+                            <CollectionView.ItemsLayout>
+                                <GridItemsLayout Orientation="Vertical" Span="3"
+                                                 HorizontalItemSpacing="14" VerticalItemSpacing="14" />
+                            </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="8" Margin="0,0,0,8" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
-                                        <Grid RowDefinitions="130,Auto" ColumnDefinitions="*,Auto"
-                                              RowSpacing="8" ColumnSpacing="8">
-                                            <Image Grid.Row="0" Grid.ColumnSpan="2" Source="{Binding CoverImageUrl}"
-                                                   HeightRequest="130" Aspect="AspectFill" />
-                                            <VerticalStackLayout Grid.Row="1" Grid.Column="0" Spacing="4">
+                                    <Border Style="{StaticResource CraftCardBorderStyle}"
+                                            Padding="0" StrokeShape="RoundRectangle 14"
+                                            BackgroundColor="#FFFFFF">
+                                        <Grid RowDefinitions="180,Auto" RowSpacing="0">
+                                            <Border Grid.Row="0" StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 14,14,0,0">
+                                                <Image Source="{Binding CoverImageUrl}"
+                                                       HeightRequest="180" Aspect="AspectFill" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
                                                 <Label Text="{Binding Title}" TextColor="#222222"
                                                        FontAttributes="Bold" MaxLines="2"
                                                        LineBreakMode="TailTruncation" />
@@ -246,10 +223,11 @@
                                                        TextColor="#7A7A7A" />
                                                 <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
-                                            </VerticalStackLayout>
-                                            <Button Grid.Row="1" Grid.Column="1" Text="Редагувати"
+                                            <Button Text="Редагувати"
                                                     Clicked="OnEditCreatedCourseClicked" CommandParameter="{Binding Id}"
-                                                    BackgroundColor="#C86D51" TextColor="White" FontSize="12" />
+                                                    BackgroundColor="#C86D51" TextColor="#FFFFFF"
+                                                    FontSize="10" Padding="6,4" CornerRadius="8" />
+                                            </VerticalStackLayout>
                                             <Grid.GestureRecognizers>
                                                 <TapGestureRecognizer Tapped="OnHobbyCardTapped" />
                                             </Grid.GestureRecognizers>
@@ -259,8 +237,12 @@
                             </CollectionView.ItemTemplate>
                         </CollectionView>
                         <Label Text="Курси, які я проходжу" FontSize="16" FontAttributes="Bold" TextColor="#222222" />
-                        <CollectionView x:Name="SubscribedCoursesCollectionView" HeightRequest="150"
-                                        EmptyView="Підписок на курси ще немає." >
+                        <CollectionView x:Name="SubscribedCoursesCollectionView" HeightRequest="190">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView Message="Тут поки немає курсів, які ви проходите"
+                                                          ActionText="Переглянути курси"
+                                                          ActionClicked="OnBrowseCoursesClicked" />
+                            </CollectionView.EmptyView>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Padding="8" Margin="0,0,0,8" StrokeThickness="0"
@@ -281,6 +263,8 @@
                                                        FontSize="12" TextColor="#7A7A7A" />
                                                 <Label Text="{Binding ProgressPercent, StringFormat='Прогрес: {0}%'}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
+                                                <Label Text="{Binding Hobby.EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                       FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
                                             </VerticalStackLayout>
                                             <Grid.GestureRecognizers>
                                                 <TapGestureRecognizer Tapped="OnSubscribedHobbyTapped" />
@@ -291,11 +275,16 @@
                             </CollectionView.ItemTemplate>
                         </CollectionView>
                         <Label Text="Уподобані курси" FontSize="16" FontAttributes="Bold" TextColor="#222222" />
-                        <CollectionView x:Name="FavoriteCoursesCollectionView" HeightRequest="150"
-                                        EmptyView="Уподобаних курсів ще немає." >
+                        <CollectionView x:Name="FavoriteCoursesCollectionView" HeightRequest="190">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView Message="Тут поки немає збережених курсів"
+                                                          ActionText="Переглянути каталог"
+                                                          ActionClicked="OnBrowseCoursesClicked" />
+                            </CollectionView.EmptyView>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="8" Margin="0,0,0,8" StrokeThickness="0"
+                                    <Border Style="{StaticResource CraftCardBorderStyle}"
+                                            Padding="8" Margin="0,0,0,8" StrokeThickness="0"
                                             StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
                                         <Grid ColumnDefinitions="80,*" ColumnSpacing="10">
                                             <Image Source="{Binding CoverImageUrl}" WidthRequest="80"
@@ -326,31 +315,39 @@
                 </Border>
 
                 <Border x:Name="SubscribedTabBlock" IsVisible="False"
+                        Style="{StaticResource CraftCardBorderStyle}"
                         StrokeShape="RoundRectangle 14" StrokeThickness="0"
                         BackgroundColor="#FFFFFF" Padding="16">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Курси та майстер-класи, які я проходжу"
                                FontSize="16" FontAttributes="Bold" TextColor="#222222" />
-                        <CollectionView x:Name="SubscribedTabCollectionView" HeightRequest="300"
-                                        EmptyView="Поки немає активних підписок.">
+                        <CollectionView x:Name="SubscribedTabCollectionView" HeightRequest="560">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView Message="Тут поки немає активних курсів"
+                                                          ActionText="Переглянути курси"
+                                                          ActionClicked="OnBrowseCoursesClicked" />
+                            </CollectionView.EmptyView>
+                            <CollectionView.ItemsLayout>
+                                <GridItemsLayout Orientation="Vertical" Span="3"
+                                                 HorizontalItemSpacing="14" VerticalItemSpacing="14" />
+                            </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,0,10" Padding="8" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
-                                        <Grid ColumnDefinitions="80,*" ColumnSpacing="10">
-                                            <Image Source="{Binding Hobby.CoverImageUrl}" WidthRequest="80"
-                                                   HeightRequest="80" Aspect="AspectFill">
-                                                <Image.Clip>
-                                                    <RoundRectangleGeometry Rect="0,0,80,80" CornerRadius="10" />
-                                                </Image.Clip>
-                                            </Image>
-                                            <VerticalStackLayout Grid.Column="1" Spacing="4"
-                                                                 VerticalOptions="Center">
+                                    <Border Style="{StaticResource CraftCardBorderStyle}"
+                                            Padding="0" StrokeShape="RoundRectangle 14"
+                                            BackgroundColor="#FFFFFF">
+                                        <Grid RowDefinitions="180,Auto">
+                                            <Border Grid.Row="0" StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 14,14,0,0">
+                                                <Image Source="{Binding Hobby.CoverImageUrl}"
+                                                       HeightRequest="180" Aspect="AspectFill" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
                                                 <Label Text="{Binding Hobby.Title}" FontAttributes="Bold"
                                                        FontSize="14" TextColor="#222222" MaxLines="2"
                                                        LineBreakMode="TailTruncation" />
-                                                <Label Text="{Binding AuthorName, StringFormat='Автор: {0}'}"
-                                                       FontSize="12" TextColor="#7A7A7A" />
+                                                <Label Text="{Binding Hobby.Category}" FontSize="12"
+                                                       TextColor="#7A7A7A" />
                                                 <Label Text="{Binding ProgressPercent, StringFormat='Прогрес: {0}%'}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
                                             </VerticalStackLayout>
@@ -366,22 +363,34 @@
                 </Border>
 
                 <Border x:Name="WorkshopTabBlock" IsVisible="False"
+                        Style="{StaticResource CraftCardBorderStyle}"
                         StrokeShape="RoundRectangle 14" StrokeThickness="0"
                         BackgroundColor="#FFFFFF" Padding="16">
                     <VerticalStackLayout Spacing="12">
                         <Label Text="Мої майстер-класи" FontSize="16" FontAttributes="Bold"
                                TextColor="#222222" />
-                        <CollectionView x:Name="WorkshopCoursesCollectionView" HeightRequest="280"
-                                        EmptyView="Створених майстер-класів ще немає.">
+                        <CollectionView x:Name="WorkshopCoursesCollectionView" HeightRequest="380">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView Message="Тут поки немає створених майстер-класів"
+                                                          ActionText="Створити майстер-клас"
+                                                          ActionClicked="OnCreateCourseClicked" />
+                            </CollectionView.EmptyView>
+                            <CollectionView.ItemsLayout>
+                                <GridItemsLayout Orientation="Vertical" Span="3"
+                                                 HorizontalItemSpacing="14" VerticalItemSpacing="14" />
+                            </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="8" Margin="0,0,0,8" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
-                                        <Grid RowDefinitions="130,Auto" ColumnDefinitions="*,Auto"
-                                              RowSpacing="8" ColumnSpacing="8">
-                                            <Image Grid.Row="0" Grid.ColumnSpan="2" Source="{Binding CoverImageUrl}"
-                                                   HeightRequest="130" Aspect="AspectFill" />
-                                            <VerticalStackLayout Grid.Row="1" Grid.Column="0" Spacing="4">
+                                    <Border Style="{StaticResource CraftCardBorderStyle}"
+                                            Padding="0" StrokeShape="RoundRectangle 14"
+                                            BackgroundColor="#FFFFFF">
+                                        <Grid RowDefinitions="180,Auto">
+                                            <Border Grid.Row="0" StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 14,14,0,0">
+                                                <Image Source="{Binding CoverImageUrl}"
+                                                       HeightRequest="180" Aspect="AspectFill" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
                                                 <Label Text="{Binding Title}" TextColor="#222222"
                                                        FontAttributes="Bold" MaxLines="2"
                                                        LineBreakMode="TailTruncation" />
@@ -389,10 +398,11 @@
                                                        TextColor="#7A7A7A" />
                                                 <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
-                                            </VerticalStackLayout>
-                                            <Button Grid.Row="1" Grid.Column="1" Text="Редагувати"
+                                            <Button Text="Редагувати"
                                                     Clicked="OnEditCreatedCourseClicked" CommandParameter="{Binding Id}"
-                                                    BackgroundColor="#C86D51" TextColor="White" FontSize="12" />
+                                                    BackgroundColor="#C86D51" TextColor="#FFFFFF"
+                                                    FontSize="10" Padding="6,4" CornerRadius="8" />
+                                            </VerticalStackLayout>
                                             <Grid.GestureRecognizers>
                                                 <TapGestureRecognizer Tapped="OnHobbyCardTapped" />
                                             </Grid.GestureRecognizers>
@@ -406,6 +416,8 @@
 
                 <!-- Мої дописи у спільноті -->
                 <Border x:Name="CommunityPostsTabBlock" IsVisible="False"
+                        Style="{StaticResource CraftCardBorderStyle}"
+                        MaximumWidthRequest="600" HorizontalOptions="Center"
                         StrokeShape="RoundRectangle 14"
                         StrokeThickness="0"
                         BackgroundColor="#FFFFFF"
@@ -415,16 +427,19 @@
                                FontSize="16"
                                FontAttributes="Bold"
                                TextColor="#222222" />
-                        <CollectionView x:Name="CommunityPostsCollectionView"
-                                        HeightRequest="620"
-                                        EmptyView="У вас ще немає дописів у спільноті.">
+                        <CollectionView x:Name="CommunityPostsCollectionView" HeightRequest="620">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView Message="У вас поки немає дописів"
+                                                          ActionText="Відкрити спільноту"
+                                                          ActionClicked="OnOpenCommunityClicked" />
+                            </CollectionView.EmptyView>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,0,10" MaximumWidthRequest="560"
+                                    <Border Style="{StaticResource CraftCardBorderStyle}"
+                                            Margin="0,0,0,10" MaximumWidthRequest="600"
                                             HorizontalOptions="Center"
                                             Padding="12"
-                                            Stroke="#E6E1DA"
-                                            StrokeThickness="1"
+                                            StrokeThickness="0"
                                             StrokeShape="RoundRectangle 14"
                                             BackgroundColor="#FFFFFF">
                                         <VerticalStackLayout Spacing="8">
@@ -477,6 +492,7 @@
 
                 <!-- Моя галерея (Фото та Відео) -->
                 <Border x:Name="GalleryTabBlock" IsVisible="False"
+                        Style="{StaticResource CraftCardBorderStyle}"
                         StrokeShape="RoundRectangle 14"
                         StrokeThickness="0"
                         BackgroundColor="White"
@@ -488,17 +504,17 @@
                                 <Label Text="Моя галерея"
                                        FontSize="16"
                                        FontAttributes="Bold"
-                                       TextColor="#1A1A1A" />
+                                       TextColor="#222222" />
                                 <Label Text="Фото та відео твоїх робіт"
                                        FontSize="12"
-                                       TextColor="#6B6B6B" />
+                                       TextColor="#7A7A7A" />
                             </VerticalStackLayout>
 
                             <Button Grid.Column="1"
                                     x:Name="AddMediaButton"
                                     Text="+ Додати"
                                     Clicked="OnAddMediaClicked"
-                                    BackgroundColor="#2D6A4F"
+                                    BackgroundColor="#1B4332"
                                     TextColor="White"
                                     CornerRadius="10"
                                     Padding="14,8"
@@ -509,11 +525,16 @@
                         <ActivityIndicator x:Name="MediaUploadIndicator"
                                            IsRunning="False"
                                            IsVisible="False"
-                                           Color="#2D6A4F"
+                                           Color="#1B4332"
                                            HorizontalOptions="Center" />
 
-                        <CollectionView x:Name="GalleryCollectionView"
-                                        EmptyView="У галереї поки порожньо. Додай перше фото або відео своїх досягнень!">
+                        <CollectionView x:Name="GalleryCollectionView">
+                            <CollectionView.EmptyView>
+                                <controls:EmptyStateView
+                                    Message="У галереї поки немає робіт"
+                                    ActionText="Додати фото чи відео"
+                                    ActionClicked="OnAddMediaClicked" />
+                            </CollectionView.EmptyView>
                             <CollectionView.ItemsLayout>
                                 <GridItemsLayout Orientation="Vertical"
                                                  Span="2"
@@ -522,10 +543,10 @@
                             </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border StrokeShape="RoundRectangle 12"
-                                            BackgroundColor="#F5F5F7"
-                                            Stroke="#E4E4E4"
-                                            StrokeThickness="1"
+                                    <Border Style="{StaticResource CraftCardBorderStyle}"
+                                            StrokeShape="RoundRectangle 12"
+                                            BackgroundColor="#FFFFFF"
+                                            StrokeThickness="0"
                                             Padding="6">
                                         <VerticalStackLayout Spacing="6">
 
@@ -566,7 +587,7 @@
 
                                             <Label Text="{Binding Caption}"
                                                    FontSize="12"
-                                                   TextColor="#1A1A1A"
+                                                   TextColor="#222222"
                                                    MaxLines="1"
                                                    LineBreakMode="TailTruncation" />
                                         </VerticalStackLayout>
@@ -587,8 +608,8 @@
                         Text="Вийти з акаунта"
                         Clicked="OnLogoutClicked"
                         BackgroundColor="White"
-                        TextColor="#1A1A1A"
-                        BorderColor="#E4E4E4"
+                        TextColor="#222222"
+                        BorderColor="#EAE5DC"
                         BorderWidth="1"
                         CornerRadius="12"
                         HeightRequest="48" />
@@ -602,8 +623,8 @@
                             Text="Скасувати"
                             Clicked="OnCancelClicked"
                             BackgroundColor="Transparent"
-                            TextColor="#6B6B6B"
-                            BorderColor="#D0D0D0"
+                            TextColor="#7A7A7A"
+                            BorderColor="#EAE5DC"
                             BorderWidth="1"
                             CornerRadius="12"
                             HeightRequest="48" />
@@ -611,7 +632,7 @@
                             Grid.Column="1"
                             Text="Зберегти зміни"
                             Clicked="OnSaveClicked"
-                            BackgroundColor="#2D6A4F"
+                            BackgroundColor="#1B4332"
                             TextColor="White"
                             CornerRadius="12"
                             HeightRequest="48"
@@ -620,6 +641,8 @@
 
             </VerticalStackLayout>
         </ScrollView>
+        </Grid>
+        </Grid>
     </Grid>
 
 </ContentPage>

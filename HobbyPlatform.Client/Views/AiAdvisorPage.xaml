@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
+             x:Class="HobbyPlatform.Client.Views.AiAdvisorPage"
+             Title="Тося — AI-Порадник хобі"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
+             BackgroundColor="#FAF8F5">
+    <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" SelectedTab="AiAdvisorPage" />
+        <Grid Grid.Row="1">
+            <controls:DecorativeSidePattern ZIndex="-1" />
+            <Grid MaximumWidthRequest="860" HorizontalOptions="Center"
+                  RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="12">
+                <Border Grid.Row="0" BackgroundColor="#FFFFFF" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18" Padding="16">
+                    <Border.Shadow>
+                        <Shadow Brush="#1B4332" Offset="0,3" Radius="12" Opacity="0.08"/>
+                    </Border.Shadow>
+                    <Grid ColumnDefinitions="52,*" ColumnSpacing="12">
+                        <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 26" BackgroundColor="#E9F2EC">
+                            <Label Text="✨" FontSize="25" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <Label Text="Тося — AI-Порадник хобі" FontSize="22" FontAttributes="Bold" TextColor="#1B4332"/>
+                            <Label Text="Привіт! Я Тося. Розкажи про свій настрій або пройди швидкий тест — і я підберу заняття саме для тебе"
+                                   FontSize="13" TextColor="#222222" LineBreakMode="WordWrap"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <CollectionView x:Name="MessagesCollectionView" Grid.Row="1">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="12"/>
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*" HorizontalOptions="Fill">
+                                <Border IsVisible="{Binding IsUser}" Grid.Column="1"
+                                        HorizontalOptions="End" MaximumWidthRequest="620"
+                                        BackgroundColor="#1B4332" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 16,16,4,16" Padding="12,9">
+                                    <Label Text="{Binding Text}" TextColor="#FFFFFF" LineBreakMode="WordWrap"/>
+                                </Border>
+                                <Border IsVisible="{Binding IsAi}" Grid.Column="0"
+                                        HorizontalOptions="Start" MaximumWidthRequest="620"
+                                        BackgroundColor="#FFFFFF" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 16,16,16,4" Padding="12">
+                                    <Border.Shadow>
+                                        <Shadow Brush="#222222" Offset="0,2" Radius="8" Opacity="0.09"/>
+                                    </Border.Shadow>
+                                    <VerticalStackLayout Spacing="10">
+                                        <Label Text="{Binding Text}" TextColor="#222222" LineBreakMode="WordWrap"/>
+                                        <CollectionView ItemsSource="{Binding Recommendations}"
+                                                        IsVisible="{Binding HasRecommendations}"
+                                                        HeightRequest="178"
+                                                        ItemsLayout="HorizontalList">
+                                            <CollectionView.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border WidthRequest="210" Margin="0,0,10,0"
+                                                            BackgroundColor="#FAF8F5" StrokeThickness="1"
+                                                            Stroke="#E5DED4" StrokeShape="RoundRectangle 14"
+                                                            Padding="8">
+                                                        <Border.GestureRecognizers>
+                                                            <TapGestureRecognizer Tapped="OnRecommendationTapped"
+                                                                                  CommandParameter="{Binding Id}"/>
+                                                        </Border.GestureRecognizers>
+                                                        <Grid RowDefinitions="82,Auto,Auto">
+                                                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                                                    BackgroundColor="#EEE7DD">
+                                                                <Image Source="{Binding CoverImageUrl}" Aspect="AspectFill"/>
+                                                            </Border>
+                                                            <Label Grid.Row="1" Text="{Binding Title}" FontAttributes="Bold"
+                                                                   FontSize="13" TextColor="#222222" MaxLines="1"
+                                                                   LineBreakMode="TailTruncation" Margin="0,6,0,0"/>
+                                                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                                                                <Label Text="{Binding Category}" FontSize="11" TextColor="#7A7A7A"/>
+                                                                <Label Grid.Column="1" Text="{Binding Price, StringFormat='{0:N0} грн'}"
+                                                                       FontSize="12" FontAttributes="Bold" TextColor="#C86D51"/>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </CollectionView.ItemTemplate>
+                                        </CollectionView>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <Border Grid.Row="2" BackgroundColor="#FFFFFF" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 18" Padding="12">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Button x:Name="QuizButton" Text="✨ Розпочати тест на ідеальне хобі"
+                                    Clicked="OnQuizClicked" BackgroundColor="#C86D51"
+                                    TextColor="White" CornerRadius="18" Padding="14,8"/>
+                        </Grid>
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout x:Name="QuickRepliesLayout" Spacing="8"/>
+                        </ScrollView>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry x:Name="MessageEntry" Grid.Column="0"
+                                   Placeholder="Напишіть, що вам подобається..." TextColor="#222222"
+                                   PlaceholderColor="#7A7A7A" Completed="OnSendClicked"/>
+                            <Button Grid.Column="1" Text="Надіслати" Clicked="OnSendClicked"
+                                    BackgroundColor="#1B4332" TextColor="White"
+                                    CornerRadius="18" Padding="16,8"/>
+                        </Grid>
+                        <Label x:Name="LoadingLabel" Text="AI підбирає ідеї..."
+                               IsVisible="False" HorizontalOptions="Center"
+                               TextColor="#1B4332" FontAttributes="Bold"/>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</ContentPage>

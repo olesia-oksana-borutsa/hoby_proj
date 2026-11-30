@@ -23,8 +23,18 @@ public class CommunityController : ControllerBase
         var projects = await _context.UserProjects
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
-        var userIds = projects.Select(p => p.UserId).Distinct().ToList();
-        var users = await _context.Users.Where(u => userIds.Contains(u.Id)).ToListAsync();
+        var projectIds = projects.Select(project => project.Id).ToList();
+        var comments = await _context.ProjectComments
+            .Where(comment => projectIds.Contains(comment.ProjectId))
+            .OrderBy(comment => comment.CreatedAt)
+            .ToListAsync();
+        var userIds = projects.Select(project => project.UserId)
+            .Concat(comments.Select(comment => comment.UserId))
+            .Distinct()
+            .ToList();
+        var users = await _context.Users
+            .Where(user => userIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id);
 
         var result = new List<CommunityPostDto>();
         foreach (var project in projects)
@@ -32,11 +42,7 @@ public class CommunityController : ControllerBase
             project.MediaType = NormalizeMediaType(project.MediaType, project.MediaUrl);
             if (project.MediaType != "Video" && project.MediaType != "Image")
                 project.MediaType = "Image";
-            var author = users.FirstOrDefault(u => u.Id == project.UserId);
-            var comments = await _context.ProjectComments
-                .Where(c => c.ProjectId == project.Id)
-                .OrderBy(c => c.CreatedAt)
-                .ToListAsync();
+            users.TryGetValue(project.UserId, out var author);
             var likeCount = await _context.ProjectLikes.CountAsync(l => l.ProjectId == project.Id);
             var isLiked = userId != Guid.Empty &&
                 await _context.ProjectLikes.AnyAsync(l => l.ProjectId == project.Id && l.UserId == userId);
@@ -57,6 +63,9 @@ public class CommunityController : ControllerBase
                 IsLiked = isLiked,
                 IsOwnPost = userId != Guid.Empty && project.UserId == userId,
                 Comments = comments
+                    .Where(comment => comment.ProjectId == project.Id)
+                    .Select(comment => ToCommentDto(comment, users))
+                    .ToList()
             });
         }
         await _context.SaveChangesAsync();
@@ -122,7 +131,14 @@ public class CommunityController : ControllerBase
         var likes = await _context.ProjectLikes
             .Where(l => projects.Select(p => p.Id).Contains(l.ProjectId))
             .ToListAsync();
-        var author = await _context.Users.FindAsync(userId);
+        var commentUserIds = comments.Select(comment => comment.UserId)
+            .Append(userId)
+            .Distinct()
+            .ToList();
+        var users = await _context.Users
+            .Where(user => commentUserIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id);
+        users.TryGetValue(userId, out var author);
 
         var result = projects.Select(project =>
         {
@@ -142,7 +158,9 @@ public class CommunityController : ControllerBase
                 LikeCount = likes.Count(l => l.ProjectId == project.Id),
                 IsLiked = likes.Any(l => l.ProjectId == project.Id && l.UserId == userId),
                 IsOwnPost = true,
-                Comments = comments.Where(c => c.ProjectId == project.Id).ToList()
+                Comments = comments.Where(comment => comment.ProjectId == project.Id)
+                    .Select(comment => ToCommentDto(comment, users))
+                    .ToList()
             };
         }).ToList();
         await _context.SaveChangesAsync();
@@ -204,5 +222,22 @@ public class CommunityController : ControllerBase
         var path = mediaUrl?.Split('?', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
         var extension = Path.GetExtension(path).ToLowerInvariant();
         return extension is ".mp4" or ".mov" or ".webm" or ".avi" ? "Video" : "Image";
+    }
+
+    private static CommunityCommentDto ToCommentDto(
+        ProjectCommentEntity comment,
+        IReadOnlyDictionary<Guid, UserEntity> users)
+    {
+        users.TryGetValue(comment.UserId, out var author);
+        return new CommunityCommentDto
+        {
+            Id = comment.Id,
+            ProjectId = comment.ProjectId,
+            UserId = comment.UserId,
+            AuthorName = comment.AuthorName,
+            AuthorAvatarUrl = author?.AvatarUrl,
+            Text = comment.Text,
+            CreatedAt = comment.CreatedAt
+        };
     }
 }

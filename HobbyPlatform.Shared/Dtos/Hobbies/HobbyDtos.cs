@@ -29,6 +29,10 @@ public class CreateOrUpdateHobbyDto
     public bool IsWorkshop { get; set; }
     public DateTime? StartDate { get; set; }
     public int DiscountPercent { get; set; }
+    public bool IsOffline { get; set; }
+    public string? LocationAddress { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public List<HobbyTaskDto> Tasks { get; set; } = [];
 }
 
@@ -78,10 +82,39 @@ public class HobbyRatingDto
 public class HobbyDetailsDto
 {
     public HobbyEntity Hobby { get; set; } = new();
+    public bool IsOffline { get; set; }
+    public string? LocationAddress { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public string? AuthorName { get; set; }
     public double AverageRating { get; set; }
     public bool IsSubscribed { get; set; }
     public bool IsFavorite { get; set; }
     public int CompletedTaskCount { get; set; }
     public bool IsCompleted { get; set; }
+}
+
+public class HobbyLocationDto
+{
+    public Guid Id { get; set; }
+    public Guid HobbyId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public string? ScheduleInfo { get; set; }
+    public bool IsPrimaryAuthorLocation { get; set; }
+}
+
+public class CraftPlaceDto
+{
+    public Guid Id { get; set; }
+    public Guid? HobbyId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public string? ScheduleInfo { get; set; }
 }

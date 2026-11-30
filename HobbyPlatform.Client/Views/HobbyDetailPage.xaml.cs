@@ -1,6 +1,8 @@
 using HobbyPlatform.Client.Services;
 using HobbyPlatform.Shared.Entities;
 using HobbyPlatform.Shared.Dtos.Hobbies;
+using HobbyPlatform.Client.Helpers;
+using System.Globalization;
 
 namespace HobbyPlatform.Client.Views;
 
@@ -17,7 +19,10 @@ public partial class HobbyDetailPage : ContentPage
     private int _promoDiscount;
     private decimal _basePrice;
     private List<HobbyCommentEntity> _rootComments = [];
+    private List<HobbyLocationDto> _locations = [];
     private HobbyCommentEntity? _replyToComment;
+    private bool _mapReady;
+    private HobbyLocationDto? _pendingLocationFocus;
 
     public string HobbyId
     {
@@ -36,6 +41,14 @@ public partial class HobbyDetailPage : ContentPage
         InitializeComponent();
         _api = ServiceHelper.Get<HobbyApiService>();
         _auth = ServiceHelper.Get<AuthService>();
+        LocationsMapWebView.Navigated += OnLocationsMapNavigated;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await AnimationHelper.AnimatePageEntryAsync(PageContent);
+        AnimationHelper.AttachPressAnimations(PageContent);
     }
 
     private async Task LoadAsync()
@@ -45,6 +58,7 @@ public partial class HobbyDetailPage : ContentPage
         if (details is null)
             return;
         _hobby = details.Hobby;
+        await LoadLocationsAsync();
         _isSubscribed = details.IsSubscribed;
         _promoDiscount = 0;
         _basePrice = _hobby.EstimatedMonthlyCost;
@@ -56,7 +70,12 @@ public partial class HobbyDetailPage : ContentPage
         DifficultyLabel.Text = _hobby.Difficulty;
         AuthorLabel.Text = $"Автор: {details.AuthorName ?? "Не вказано"}";
         RatingLabel.Text = $"Рейтинг: {details.AverageRating:0.0} ★";
-        FavoriteButton.Text = details.IsFavorite ? "♥ В обраному" : "♡ В обране";
+        FavoriteLabel.Text = details.IsFavorite ? "В обраному" : "В обране";
+        FavoriteHeartPath.Fill = details.IsFavorite
+            ? Color.FromArgb("#1B4332")
+            : Colors.Transparent;
+        FavoriteHeartPath.Stroke = Color.FromArgb("#1B4332");
+        FavoriteHeartPath.StrokeThickness = details.IsFavorite ? 1.5 : 1.8;
         CoverImage.Source = string.IsNullOrWhiteSpace(_hobby.CoverImageUrl)
             ? (_hobby.ImageUrl is null ? null : ImageSource.FromUri(new Uri(_hobby.ImageUrl)))
             : ImageSource.FromUri(new Uri(_hobby.CoverImageUrl));
@@ -75,6 +94,64 @@ public partial class HobbyDetailPage : ContentPage
         ReviewCarousel.ItemsSource = _rootComments
             .Where(c => c.IsFinalReport && !string.IsNullOrWhiteSpace(c.MediaUrl))
             .ToList();
+        AnimationHelper.AttachPressAnimations(PageContent);
+    }
+
+    private async Task LoadLocationsAsync()
+    {
+        _locations = await _api.GetHobbyLocationsAsync(_hobbyId);
+        LocationsCard.IsVisible = _locations.Count > 0;
+        BindableLayout.SetItemsSource(LocationsList, _locations);
+        var showAuthorAddress = _hobby is { IsOffline: true } &&
+            !string.IsNullOrWhiteSpace(_hobby.LocationAddress);
+        AuthorLocationBadge.IsVisible = showAuthorAddress;
+        AuthorLocationAddressLabel.Text = _hobby?.LocationAddress;
+
+        _mapReady = false;
+        _pendingLocationFocus = null;
+        LocationsMapWebView.Source = new HtmlWebViewSource
+        {
+            Html = LeafletMapHtmlBuilder.Build(_locations.Select(location =>
+                new LeafletMapPin(
+                    location.Title,
+                    location.Address,
+                    location.ScheduleInfo,
+                    location.Latitude,
+                    location.Longitude,
+                    location.IsPrimaryAuthorLocation)).ToList())
+        };
+    }
+
+    private void OnLocationsMapNavigated(object? sender, WebNavigatedEventArgs e)
+    {
+        _mapReady = e.Result == WebNavigationResult.Success;
+        if (_mapReady && _pendingLocationFocus is { } location)
+        {
+            _pendingLocationFocus = null;
+            _ = FocusLocationAsync(location);
+        }
+    }
+
+    private async void OnLocationTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is TapGestureRecognizer { CommandParameter: HobbyLocationDto location })
+        {
+            if (!_mapReady)
+            {
+                _pendingLocationFocus = location;
+                return;
+            }
+
+            await FocusLocationAsync(location);
+        }
+    }
+
+    private Task<string> FocusLocationAsync(HobbyLocationDto location)
+    {
+        var latitude = location.Latitude.ToString("R", CultureInfo.InvariantCulture);
+        var longitude = location.Longitude.ToString("R", CultureInfo.InvariantCulture);
+        return LocationsMapWebView.EvaluateJavaScriptAsync(
+            $"focusLocation({latitude}, {longitude})");
     }
 
     private async Task RefreshCommentsAsync()
@@ -211,7 +288,7 @@ public partial class HobbyDetailPage : ContentPage
         await Shell.Current.GoToAsync($"CourseEditorPage?hobbyId={_hobbyId}");
     }
 
-    private async void OnFavoriteClicked(object? sender, EventArgs e)
+    private async void OnFavoriteClicked(object? sender, TappedEventArgs e)
     {
         var userId = _auth.CurrentUserId;
         if (userId is null)
@@ -221,6 +298,18 @@ public partial class HobbyDetailPage : ContentPage
         }
         if (await _api.ToggleFavoriteAsync(_hobbyId, userId.Value))
             await LoadAsync();
+    }
+
+    private async void OnAuthorTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is TapGestureRecognizer { CommandParameter: Guid userId } && userId != Guid.Empty)
+            await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={userId}");
+    }
+
+    private async void OnCourseAuthorTapped(object? sender, TappedEventArgs e)
+    {
+        if (_hobby is not null && _hobby.AuthorId != Guid.Empty)
+            await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={_hobby.AuthorId}");
     }
 
     private async void OnRatingClicked(object? sender, EventArgs e)
@@ -290,6 +379,7 @@ public partial class HobbyDetailPage : ContentPage
     {
         if (sender is not Border border || border.BindingContext is not HobbyCommentEntity review)
             return;
+        _ = AnimationHelper.AnimatePressAsync(border);
         ModalReviewImage.Source = string.IsNullOrWhiteSpace(review.MediaUrl)
             ? null
             : ImageSource.FromUri(new Uri(review.MediaUrl));

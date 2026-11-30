@@ -8,6 +8,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+builder.Services.AddHttpClient("Nominatim", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 // Додаємо CORS
 builder.Services.AddCors(options =>

@@ -3,6 +3,9 @@ using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 
 namespace HobbyPlatform.API.Controllers;
 
@@ -10,11 +13,32 @@ namespace HobbyPlatform.API.Controllers;
 [Route("api/[controller]")]
 public class HobbiesController : ControllerBase
 {
-    private readonly AppDbContext _context;
+    private const double DefaultLatitude = 49.8419;
+    private const double DefaultLongitude = 24.0315;
+    private static readonly SemaphoreSlim NominatimRequestGate = new(1, 1);
+    private static DateTime _lastNominatimRequestUtc = DateTime.MinValue;
 
-    public HobbiesController(AppDbContext context)
+    private readonly AppDbContext _context;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IConfiguration _configuration;
+
+    public HobbiesController(
+        AppDbContext context,
+        IHttpClientFactory httpClientFactory,
+        IConfiguration configuration)
     {
         _context = context;
+        _httpClientFactory = httpClientFactory;
+        _configuration = configuration;
+    }
+
+    [HttpGet("map-config")]
+    public IActionResult GetMapConfig()
+    {
+        return Ok(new
+        {
+            cartoApiKey = _configuration["Map:CartoApiKey"] ?? string.Empty
+        });
     }
 
     // 1. Отримати всі хобі (з можливістю пошуку та фільтрації за категорією/бюджетом)
@@ -22,7 +46,8 @@ public class HobbiesController : ControllerBase
     public async Task<ActionResult<IEnumerable<HobbyEntity>>> GetHobbies(
         [FromQuery] string? search,
         [FromQuery] string? category,
-        [FromQuery] decimal? maxBudget)
+        [FromQuery] decimal? maxBudget,
+        [FromQuery] Guid userId = default)
     {
         var query = _context.Hobbies.Include(h => h.Tasks).AsQueryable();
 
@@ -42,6 +67,16 @@ public class HobbiesController : ControllerBase
         }
 
         var hobbies = await query.ToListAsync();
+        if (userId != Guid.Empty)
+        {
+            var hobbyIds = hobbies.Select(hobby => hobby.Id).ToList();
+            var favoriteIds = await _context.FavoriteHobbies
+                .Where(f => f.UserId == userId && hobbyIds.Contains(f.HobbyId))
+                .Select(f => f.HobbyId)
+                .ToListAsync();
+            foreach (var hobby in hobbies)
+                hobby.IsFavorite = favoriteIds.Contains(hobby.Id);
+        }
         return Ok(hobbies);
     }
 
@@ -54,6 +89,22 @@ public class HobbiesController : ControllerBase
             return BadRequest(new { message = "Назва є обов'язковою" });
         if (await _context.Users.FindAsync(dto.AuthorId) == null)
             return BadRequest(new { message = "Автора не знайдено" });
+
+        (double? Latitude, double? Longitude) coordinates;
+        try
+        {
+            coordinates = await ResolveCoordinatesAsync(dto);
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "Не вдалося геокодувати адресу. Спробуйте зберегти її пізніше." });
+        }
+        catch (TaskCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "Час очікування геокодування адреси вичерпано." });
+        }
 
         var hobby = new HobbyEntity
         {
@@ -70,7 +121,13 @@ public class HobbiesController : ControllerBase
             IsCourse = dto.IsCourse,
             IsWorkshop = dto.IsWorkshop,
             StartDate = dto.StartDate,
-            DiscountPercent = Math.Clamp(dto.DiscountPercent, 0, 100)
+            DiscountPercent = Math.Clamp(dto.DiscountPercent, 0, 100),
+            IsOffline = dto.IsOffline,
+            LocationAddress = string.IsNullOrWhiteSpace(dto.LocationAddress)
+                ? null
+                : dto.LocationAddress.Trim(),
+            Latitude = coordinates.Latitude,
+            Longitude = coordinates.Longitude
         };
 
         AddTasks(hobby, dto.Tasks);
@@ -88,6 +145,22 @@ public class HobbiesController : ControllerBase
         if (hobby.AuthorId != dto.AuthorId)
             return Forbid();
 
+        (double? Latitude, double? Longitude) coordinates;
+        try
+        {
+            coordinates = await ResolveCoordinatesAsync(dto);
+        }
+        catch (HttpRequestException)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "Не вдалося геокодувати адресу. Спробуйте зберегти її пізніше." });
+        }
+        catch (TaskCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { message = "Час очікування геокодування адреси вичерпано." });
+        }
+
         hobby.Title = dto.Title.Trim();
         hobby.Description = dto.Description?.Trim() ?? string.Empty;
         hobby.Category = dto.Category?.Trim() ?? string.Empty;
@@ -101,6 +174,12 @@ public class HobbiesController : ControllerBase
         hobby.IsWorkshop = dto.IsWorkshop;
         hobby.StartDate = dto.StartDate;
         hobby.DiscountPercent = Math.Clamp(dto.DiscountPercent, 0, 100);
+        hobby.IsOffline = dto.IsOffline;
+        hobby.LocationAddress = string.IsNullOrWhiteSpace(dto.LocationAddress)
+            ? null
+            : dto.LocationAddress.Trim();
+        hobby.Latitude = coordinates.Latitude;
+        hobby.Longitude = coordinates.Longitude;
 
         await _context.Tasks
             .Where(t => t.HobbyId == id)
@@ -174,6 +253,10 @@ public class HobbiesController : ControllerBase
         return Ok(new HobbyDetailsDto
         {
             Hobby = hobby,
+            IsOffline = hobby.IsOffline,
+            LocationAddress = hobby.LocationAddress,
+            Latitude = hobby.Latitude,
+            Longitude = hobby.Longitude,
             AuthorName = author?.FullName,
             AverageRating = averageRating,
             IsSubscribed = canViewFullSteps,
@@ -182,6 +265,213 @@ public class HobbiesController : ControllerBase
             CompletedTaskCount = completedTaskCount,
             IsCompleted = totalTaskCount > 0 && completedTaskCount >= totalTaskCount
         });
+    }
+
+    [HttpGet("{id:guid}/locations")]
+    public async Task<ActionResult<IEnumerable<HobbyLocationDto>>> GetLocations(Guid id)
+    {
+        var hobby = await _context.Hobbies.FirstOrDefaultAsync(item => item.Id == id);
+        if (hobby is null)
+            return NotFound(new { message = "Хобі не знайдено" });
+
+        var locations = new List<HobbyLocationDto>();
+        if (hobby.IsOffline &&
+            !string.IsNullOrWhiteSpace(hobby.LocationAddress) &&
+            hobby.Latitude.HasValue &&
+            hobby.Longitude.HasValue)
+        {
+            locations.Add(new HobbyLocationDto
+            {
+                Id = Guid.NewGuid(),
+                HobbyId = hobby.Id,
+                Title = $"{hobby.Title} — студія автора",
+                Address = hobby.LocationAddress,
+                Latitude = hobby.Latitude.Value,
+                Longitude = hobby.Longitude.Value,
+                ScheduleInfo = hobby.StartDate.HasValue
+                    ? $"Старт: {hobby.StartDate.Value.ToLocalTime():dd.MM.yyyy HH:mm}"
+                    : "Графік уточнюйте в автора",
+                IsPrimaryAuthorLocation = true
+            });
+        }
+
+        var category = string.IsNullOrWhiteSpace(hobby.Category)
+            ? "творчості"
+            : hobby.Category.Trim();
+        locations.AddRange(
+        [
+            new HobbyLocationDto
+            {
+                Id = Guid.NewGuid(),
+                HobbyId = hobby.Id,
+                Title = $"{category}: Центр творчості на пл. Ринок",
+                Address = "Львів, пл. Ринок, 10",
+                Latitude = 49.8419,
+                Longitude = 24.0315,
+                ScheduleInfo = "За попереднім записом"
+            },
+            new HobbyLocationDto
+            {
+                Id = Guid.NewGuid(),
+                HobbyId = hobby.Id,
+                Title = $"{category}: Арт-простір біля Стрийського парку",
+                Address = "Львів, вул. Уласа Самчука, 2",
+                Latitude = 49.8268,
+                Longitude = 24.0279,
+                ScheduleInfo = "Графік уточнюйте у студії"
+            },
+            new HobbyLocationDto
+            {
+                Id = Guid.NewGuid(),
+                HobbyId = hobby.Id,
+                Title = $"{category}: Майстерня на вул. Вірменській",
+                Address = "Львів, вул. Вірменська, 15",
+                Latitude = 49.8432,
+                Longitude = 24.0328,
+                ScheduleInfo = "За попереднім записом"
+            }
+        ]);
+
+        return Ok(locations);
+    }
+
+    [HttpGet("craft-places")]
+    public async Task<ActionResult<IEnumerable<CraftPlaceDto>>> GetCraftPlaces()
+    {
+        var offlineHobbies = await _context.Hobbies
+            .Where(hobby => hobby.IsOffline &&
+                            hobby.Latitude.HasValue &&
+                            hobby.Longitude.HasValue)
+            .OrderBy(hobby => hobby.StartDate)
+            .ToListAsync();
+
+        var places = offlineHobbies.Select(hobby => new CraftPlaceDto
+        {
+            Id = hobby.Id,
+            HobbyId = hobby.Id,
+            Title = hobby.Title,
+            Type = "Майстер-клас",
+            Address = hobby.LocationAddress ?? "Адресу уточнюйте в автора",
+            Description = hobby.Description,
+            Latitude = hobby.Latitude!.Value,
+            Longitude = hobby.Longitude!.Value,
+            ScheduleInfo = hobby.StartDate.HasValue
+                ? $"Старт: {hobby.StartDate.Value.ToLocalTime():dd.MM.yyyy HH:mm}"
+                : "Графік уточнюйте в автора"
+        }).ToList();
+
+        places.AddRange(
+        [
+            new CraftPlaceDto
+            {
+                Id = Guid.NewGuid(),
+                Title = "Писанкарство та вишивка",
+                Type = "Крафтова крамниця",
+                Address = "Львів, пл. Ринок, 10",
+                Description = "Заготовки для писанок, фарби, нитки, п'яльця та матеріали для традиційної вишивки.",
+                Latitude = 49.8419,
+                Longitude = 24.0315,
+                ScheduleInfo = "Графік уточнюйте перед візитом"
+            },
+            new CraftPlaceDto
+            {
+                Id = Guid.NewGuid(),
+                Title = "Матеріали для ручної вишивки",
+                Type = "Крафтова крамниця",
+                Address = "Львів, вул. Вірменська, 15",
+                Description = "Добірка полотна, муліне, голок та наборів для вишивки й текстильного декору.",
+                Latitude = 49.8432,
+                Longitude = 24.0328,
+                ScheduleInfo = "Графік уточнюйте перед візитом"
+            },
+            new CraftPlaceDto
+            {
+                Id = Guid.NewGuid(),
+                Title = "Гончарна майстерня",
+                Type = "Творча студія",
+                Address = "Львів, біля Стрийського парку",
+                Description = "Кераміка ручної роботи, глина та простір для знайомства з гончарством.",
+                Latitude = 49.8268,
+                Longitude = 24.0279,
+                ScheduleInfo = "Відвідування за попереднім записом"
+            },
+            new CraftPlaceDto
+            {
+                Id = Guid.NewGuid(),
+                Title = "Арт-лавка локальних майстрів",
+                Type = "Крафтова крамниця",
+                Address = "Львів, центр міста",
+                Description = "Хендмейд-подарунки, авторські прикраси та вироби місцевих ремісників.",
+                Latitude = 49.8407,
+                Longitude = 24.0299,
+                ScheduleInfo = "Графік уточнюйте перед візитом"
+            },
+            new CraftPlaceDto
+            {
+                Id = Guid.NewGuid(),
+                Title = "Арт-студія декоративного мистецтва",
+                Type = "Творча студія",
+                Address = "Львів, неподалік площі Ринок",
+                Description = "Заняття з декору, живопису та знайомство з матеріалами для творчих проєктів.",
+                Latitude = 49.8427,
+                Longitude = 24.0341,
+                ScheduleInfo = "Заняття за попереднім записом"
+            }
+        ]);
+
+        return Ok(places);
+    }
+
+    private async Task<(double? Latitude, double? Longitude)> ResolveCoordinatesAsync(
+        CreateOrUpdateHobbyDto dto)
+    {
+        if (!dto.IsOffline || string.IsNullOrWhiteSpace(dto.LocationAddress) ||
+            (dto.Latitude.HasValue && dto.Longitude.HasValue))
+            return (dto.Latitude, dto.Longitude);
+
+        await NominatimRequestGate.WaitAsync(HttpContext.RequestAborted);
+        try
+        {
+            var wait = TimeSpan.FromSeconds(1) -
+                (DateTime.UtcNow - _lastNominatimRequestUtc);
+            if (wait > TimeSpan.Zero)
+                await Task.Delay(wait, HttpContext.RequestAborted);
+            _lastNominatimRequestUtc = DateTime.UtcNow;
+
+            var client = _httpClientFactory.CreateClient("Nominatim");
+            var address = Uri.EscapeDataString(dto.LocationAddress.Trim());
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"https://nominatim.openstreetmap.org/search?q={address}&format=json&limit=1");
+            request.Headers.UserAgent.ParseAdd("HobbyPlatformApp/1.0");
+
+            using var response = await client.SendAsync(request, HttpContext.RequestAborted);
+            response.EnsureSuccessStatusCode();
+            var results = await response.Content.ReadFromJsonAsync<List<NominatimSearchResult>>(
+                cancellationToken: HttpContext.RequestAborted);
+            var result = results?.FirstOrDefault();
+            if (result is not null &&
+                double.TryParse(result.Latitude, CultureInfo.InvariantCulture, out var latitude) &&
+                double.TryParse(result.Longitude, CultureInfo.InvariantCulture, out var longitude) &&
+                latitude is >= -90 and <= 90 &&
+                longitude is >= -180 and <= 180)
+                return (latitude, longitude);
+
+            return (DefaultLatitude, DefaultLongitude);
+        }
+        finally
+        {
+            NominatimRequestGate.Release();
+        }
+    }
+
+    private sealed class NominatimSearchResult
+    {
+        [JsonPropertyName("lat")]
+        public string? Latitude { get; set; }
+
+        [JsonPropertyName("lon")]
+        public string? Longitude { get; set; }
     }
 
     [HttpPost("{id:guid}/comments")]
@@ -221,6 +511,13 @@ public class HobbiesController : ControllerBase
             .Where(c => c.HobbyId == id)
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
+        var commenterIds = all.Select(c => c.UserId).Distinct().ToList();
+        var avatars = await _context.Users
+            .Where(user => commenterIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.AvatarUrl);
+        foreach (var comment in all)
+            comment.AvatarUrl = avatars.GetValueOrDefault(comment.UserId);
+
         var top = all.Where(c => c.ParentCommentId == null).ToList();
         var hobby = await _context.Hobbies.FindAsync(id);
         foreach (var comment in top)
@@ -334,7 +631,8 @@ public class HobbiesController : ControllerBase
     }
 
     [HttpGet("hot")]
-    public async Task<ActionResult<IEnumerable<HobbyEntity>>> GetHotEvents()
+    public async Task<ActionResult<IEnumerable<HobbyEntity>>> GetHotEvents(
+        [FromQuery] Guid userId = default)
     {
         var now = DateTime.UtcNow;
         var soon = now.AddHours(72);
@@ -345,6 +643,16 @@ public class HobbiesController : ControllerBase
                 (h.StartDate != null && h.StartDate > now && h.StartDate <= soon))
             .OrderBy(h => h.StartDate)
             .ToListAsync();
+        if (userId != Guid.Empty)
+        {
+            var hobbyIds = hobbies.Select(h => h.Id).ToList();
+            var favoriteIds = await _context.FavoriteHobbies
+                .Where(f => f.UserId == userId && hobbyIds.Contains(f.HobbyId))
+                .Select(f => f.HobbyId)
+                .ToListAsync();
+            foreach (var hobby in hobbies)
+                hobby.IsFavorite = favoriteIds.Contains(hobby.Id);
+        }
         return Ok(hobbies);
     }
 

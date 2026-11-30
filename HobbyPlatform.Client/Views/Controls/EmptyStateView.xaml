@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.Controls.EmptyStateView">
+    <Border Style="{StaticResource CraftCardBorderStyle}"
+            StrokeShape="RoundRectangle 16" Padding="18"
+            HorizontalOptions="Center" Margin="8">
+        <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+            <Label Text="✦" FontSize="26" TextColor="#C86D51"
+                   HorizontalTextAlignment="Center" />
+            <Label x:Name="MessageLabel" Text="Тут поки немає записів"
+                   TextColor="#222222" HorizontalTextAlignment="Center"
+                   LineBreakMode="WordWrap" />
+            <Button x:Name="ActionButton" Text="Переглянути"
+                    Clicked="OnActionClicked" IsVisible="False"
+                    BackgroundColor="#1B4332" TextColor="#FFFFFF"
+                    CornerRadius="10" FontSize="13" Padding="14,8" />
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

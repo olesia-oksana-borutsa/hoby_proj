@@ -1,4 +1,5 @@
 using HobbyPlatform.Client.Services;
+using HobbyPlatform.Client.Helpers;
 using HobbyPlatform.Shared.Dtos.Community;
 using HobbyPlatform.Shared.Entities;
 
@@ -22,7 +23,9 @@ public partial class CommunityPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await AnimationHelper.AnimatePageEntryAsync(PageContent);
         await LoadPostsAsync();
+        AnimationHelper.AttachPressAnimations(PageContent);
     }
 
     private async Task LoadPostsAsync()
@@ -145,6 +148,12 @@ public partial class CommunityPage : ContentPage
         }
     }
 
+    private async void OnAuthorTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is TapGestureRecognizer { CommandParameter: Guid userId } && userId != Guid.Empty)
+            await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={userId}");
+    }
+
     private async void OnCommentClicked(object? sender, EventArgs e)
     {
         var userId = _auth.CurrentUserId;
@@ -157,6 +166,7 @@ public partial class CommunityPage : ContentPage
             button.CommandParameter is not Guid projectId ||
             button.Parent is not Grid grid)
             return;
+        await AnimationHelper.AnimatePressAsync(button);
         var entry = grid.Children.OfType<Entry>().FirstOrDefault();
         if (entry is null || string.IsNullOrWhiteSpace(entry.Text))
             return;

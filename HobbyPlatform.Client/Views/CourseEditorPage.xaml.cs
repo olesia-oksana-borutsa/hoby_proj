@@ -1,6 +1,7 @@
 using HobbyPlatform.Client.Services;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Entities;
+using System.Collections.ObjectModel;
 
 namespace HobbyPlatform.Client.Views;
 
@@ -11,10 +12,16 @@ public partial class CourseEditorPage : ContentPage
     private readonly HobbyApiService _api;
     private Guid _hobbyId;
     private bool _isEditing;
+    private bool _isLoading;
+    private bool _isApplyingAddressSuggestion;
     private string? _coverUrl;
     private string? _stepMediaUrl;
     private string? _stepMediaType;
+    private double? _latitude;
+    private double? _longitude;
+    private CancellationTokenSource? _addressSearchCancellation;
     private readonly List<HobbyTaskDto> _steps = [];
+    private readonly ObservableCollection<AddressSuggestionDto> _addressSuggestions = [];
 
     public string HobbyId
     {
@@ -34,6 +41,7 @@ public partial class CourseEditorPage : ContentPage
         _auth = ServiceHelper.Get<AuthService>();
         _api = ServiceHelper.Get<HobbyApiService>();
         StepsCollectionView.ItemsSource = _steps;
+        AddressSuggestionsView.ItemsSource = _addressSuggestions;
     }
 
     private async Task LoadAsync()
@@ -48,11 +56,19 @@ public partial class CourseEditorPage : ContentPage
         if (hobby.AuthorId != userId.Value)
             return;
 
+        _isLoading = true;
         TitleEntry.Text = hobby.Title;
         DescriptionEditor.Text = hobby.Description;
         CategoryPicker.SelectedItem = hobby.Category;
         DifficultyPicker.SelectedItem = hobby.Difficulty;
         FormatPicker.SelectedItem = hobby.Format;
+        IsOfflineSwitch.IsToggled = hobby.IsOffline;
+        _latitude = hobby.Latitude;
+        _longitude = hobby.Longitude;
+        LocationAddressEntry.Text = hobby.LocationAddress;
+        LocationAddressPanel.IsVisible = hobby.IsOffline;
+        LocationAddressPanel.Opacity = hobby.IsOffline ? 1 : 0;
+        LocationAddressPanel.TranslationY = 0;
         CostEntry.Text = hobby.EstimatedMonthlyCost.ToString();
         DiscountEntry.Text = hobby.DiscountPercent.ToString();
         TypePicker.SelectedItem = hobby.IsWorkshop ? "Майстер-клас" : "Курс";
@@ -83,6 +99,131 @@ public partial class CourseEditorPage : ContentPage
             });
         StepsCollectionView.ItemsSource = null;
         StepsCollectionView.ItemsSource = _steps;
+        _isLoading = false;
+    }
+
+    private async void OnOfflineToggled(object? sender, ToggledEventArgs e)
+    {
+        if (_isLoading)
+            return;
+
+        if (e.Value)
+        {
+            LocationAddressPanel.IsVisible = true;
+            LocationAddressPanel.Opacity = 0;
+            LocationAddressPanel.TranslationY = -8;
+            await Task.WhenAll(
+                LocationAddressPanel.FadeToAsync(1, 220),
+                LocationAddressPanel.TranslateToAsync(0, 0, 220, Easing.CubicOut));
+        }
+        else
+        {
+            CancelAddressSearch();
+            AddressSuggestionsPanel.IsVisible = false;
+            await LocationAddressPanel.FadeToAsync(0, 160);
+            LocationAddressPanel.IsVisible = false;
+            LocationAddressPanel.TranslationY = 0;
+        }
+    }
+
+    private async void OnLocationAddressChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (_isLoading || _isApplyingAddressSuggestion)
+            return;
+
+        _latitude = null;
+        _longitude = null;
+        var query = e.NewTextValue?.Trim() ?? string.Empty;
+        CancelAddressSearch();
+        _addressSuggestions.Clear();
+        AddressSuggestionsStatusLabel.IsVisible = false;
+        AddressSuggestionsView.HeightRequest = 0;
+        AddressSuggestionsPanel.IsVisible = false;
+
+        if (query.Length < 3 || !IsOfflineSwitch.IsToggled)
+        {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _addressSearchCancellation = cancellation;
+        await LoadAddressSuggestionsAsync(query, cancellation);
+    }
+
+    private async Task LoadAddressSuggestionsAsync(
+        string query,
+        CancellationTokenSource cancellation)
+    {
+        try
+        {
+            await Task.Delay(400, cancellation.Token);
+            var suggestions = await _api.SearchAddressSuggestionsAsync(query, cancellation.Token);
+            if (cancellation.IsCancellationRequested ||
+                !string.Equals(LocationAddressEntry.Text?.Trim(), query, StringComparison.Ordinal) ||
+                !IsOfflineSwitch.IsToggled)
+                return;
+
+            foreach (var suggestion in suggestions)
+                _addressSuggestions.Add(suggestion);
+            AddressSuggestionsView.HeightRequest = Math.Min(210, _addressSuggestions.Count * 42);
+            AddressSuggestionsPanel.IsVisible = _addressSuggestions.Count > 0;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (OperationCanceledException)
+        {
+            ShowAddressSuggestionError(query);
+        }
+        catch (HttpRequestException)
+        {
+            ShowAddressSuggestionError(query);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            ShowAddressSuggestionError(query);
+        }
+        finally
+        {
+            if (ReferenceEquals(_addressSearchCancellation, cancellation))
+                _addressSearchCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private void ShowAddressSuggestionError(string query)
+    {
+        if (!string.Equals(LocationAddressEntry.Text?.Trim(), query, StringComparison.Ordinal) ||
+            !IsOfflineSwitch.IsToggled)
+            return;
+
+        AddressSuggestionsStatusLabel.Text = "Не вдалося завантажити підказки адреси.";
+        AddressSuggestionsStatusLabel.IsVisible = true;
+        AddressSuggestionsView.HeightRequest = 0;
+        AddressSuggestionsPanel.IsVisible = true;
+    }
+
+    private void OnAddressSuggestionSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (e.CurrentSelection.FirstOrDefault() is not AddressSuggestionDto suggestion)
+            return;
+
+        CancelAddressSearch();
+        _isApplyingAddressSuggestion = true;
+        LocationAddressEntry.Text = suggestion.Address;
+        _isApplyingAddressSuggestion = false;
+        _latitude = suggestion.Latitude;
+        _longitude = suggestion.Longitude;
+        _addressSuggestions.Clear();
+        AddressSuggestionsView.HeightRequest = 0;
+        AddressSuggestionsPanel.IsVisible = false;
+        AddressSuggestionsView.SelectedItem = null;
+    }
+
+    private void CancelAddressSearch()
+    {
+        _addressSearchCancellation?.Cancel();
+        _addressSearchCancellation = null;
     }
 
     private void OnStartModeChanged(object? sender, EventArgs e)
@@ -190,6 +331,12 @@ public partial class CourseEditorPage : ContentPage
             CoverImageUrl = _coverUrl,
             IsCourse = true,
             IsWorkshop = TypePicker.SelectedItem?.ToString() == "Майстер-клас",
+            IsOffline = IsOfflineSwitch.IsToggled,
+            LocationAddress = IsOfflineSwitch.IsToggled
+                ? LocationAddressEntry.Text?.Trim()
+                : null,
+            Latitude = IsOfflineSwitch.IsToggled ? _latitude : null,
+            Longitude = IsOfflineSwitch.IsToggled ? _longitude : null,
             StartDate = startDate,
             DiscountPercent = discount,
             Tasks = _steps
@@ -202,5 +349,7 @@ public partial class CourseEditorPage : ContentPage
         SaveButton.IsEnabled = true;
         if (result.Hobby is not null)
             await Shell.Current.GoToAsync("..");
+        else if (!string.IsNullOrWhiteSpace(result.Error))
+            await DisplayAlertAsync("Не вдалося зберегти курс", result.Error, "OK");
     }
 }

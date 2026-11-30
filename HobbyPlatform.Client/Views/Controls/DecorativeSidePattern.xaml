@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.Controls.DecorativeSidePattern"
+             InputTransparent="True">
+    <Grid ColumnDefinitions="120,*,120" InputTransparent="True">
+        <Grid x:Name="LeftPattern" Grid.Column="0" WidthRequest="110"
+              HorizontalOptions="Start" VerticalOptions="Fill">
+            <Ellipse WidthRequest="130" HeightRequest="220" Stroke="#1B4332"
+                     StrokeThickness="1" Fill="Transparent" Opacity="0.1"
+                     HorizontalOptions="Start" VerticalOptions="Start"
+                     TranslationX="-66" TranslationY="72" />
+            <Ellipse WidthRequest="82" HeightRequest="82" Stroke="#C86D51"
+                     StrokeThickness="1" Fill="Transparent" Opacity="0.09"
+                     HorizontalOptions="End" VerticalOptions="Center" />
+            <Path Data="M 10,280 C 42,240 22,200 76,158"
+                  Stroke="#1B4332" StrokeThickness="1.2" Opacity="0.1" />
+            <Path Data="M 25,180 C 22,163 24,147 35,130 M 28,163 C 16,159 12,150 13,140 C 24,142 29,151 28,163 M 29,151 C 41,148 47,140 47,130 C 36,132 30,140 29,151"
+                  Stroke="#1B4332" StrokeThickness="1.2" Fill="Transparent" Opacity="0.1" />
+            <Path Data="M 76,226 C 65,216 62,203 65,190 C 78,199 81,211 76,226 Z"
+                  Stroke="#C86D51" StrokeThickness="0.8" Fill="#C86D51" Opacity="0.08" />
+            <Ellipse WidthRequest="18" HeightRequest="8" Fill="#1B4332"
+                     Opacity="0.1" Rotation="-38" TranslationX="25" TranslationY="-35"
+                     HorizontalOptions="Center" VerticalOptions="Center" />
+            <Ellipse WidthRequest="16" HeightRequest="7" Fill="#C86D51"
+                     Opacity="0.09" Rotation="42" TranslationX="-2" TranslationY="4"
+                     HorizontalOptions="Center" VerticalOptions="Center" />
+            <Polygon Points="10,10 18,18 10,26 2,18" Fill="#C86D51"
+                     Opacity="0.1" HorizontalOptions="End" VerticalOptions="End"
+                     Margin="18,0,18,90" />
+            <Line X1="12" Y1="0" X2="54" Y2="42" Stroke="#1B4332"
+                  StrokeThickness="1" Opacity="0.1"
+                  HorizontalOptions="Start" VerticalOptions="End" Margin="16,0,0,24" />
+        </Grid>
+        <Grid x:Name="RightPattern" Grid.Column="2" WidthRequest="110"
+              HorizontalOptions="End" VerticalOptions="Fill">
+            <Ellipse WidthRequest="130" HeightRequest="220" Stroke="#C86D51"
+                     StrokeThickness="1" Fill="Transparent" Opacity="0.09"
+                     HorizontalOptions="End" VerticalOptions="End"
+                     TranslationX="66" TranslationY="-70" />
+            <Ellipse WidthRequest="76" HeightRequest="76" Stroke="#1B4332"
+                     StrokeThickness="1" Fill="Transparent" Opacity="0.1"
+                     HorizontalOptions="Start" VerticalOptions="Center" />
+            <Path Data="M 100,90 C 70,126 92,170 38,212"
+                  Stroke="#C86D51" StrokeThickness="1.2" Opacity="0.1" />
+            <Path Data="M 84,120 C 88,138 85,154 74,171 M 82,142 C 94,138 99,129 98,119 C 87,121 81,131 82,142 M 81,158 C 69,155 63,147 64,137 C 75,139 81,148 81,158"
+                  Stroke="#1B4332" StrokeThickness="1.2" Fill="Transparent" Opacity="0.1" />
+            <Path Data="M 42,242 C 53,232 56,219 52,206 C 40,215 38,228 42,242 Z"
+                  Stroke="#1B4332" StrokeThickness="0.8" Fill="#1B4332" Opacity="0.08" />
+            <Ellipse WidthRequest="18" HeightRequest="8" Fill="#C86D51"
+                     Opacity="0.1" Rotation="42" TranslationX="-24" TranslationY="-32"
+                     HorizontalOptions="Center" VerticalOptions="Center" />
+            <Ellipse WidthRequest="16" HeightRequest="7" Fill="#1B4332"
+                     Opacity="0.09" Rotation="-38" TranslationX="2" TranslationY="8"
+                     HorizontalOptions="Center" VerticalOptions="Center" />
+            <Polygon Points="10,2 18,10 10,18 2,10" Fill="#1B4332"
+                     Opacity="0.1" HorizontalOptions="Start" VerticalOptions="Start"
+                     Margin="18,86,18,0" />
+            <Line X1="96" Y1="0" X2="54" Y2="42" Stroke="#C86D51"
+                  StrokeThickness="1" Opacity="0.1"
+                  HorizontalOptions="End" VerticalOptions="Start" Margin="0,28,16,0" />
+        </Grid>
+    </Grid>
+</ContentView>

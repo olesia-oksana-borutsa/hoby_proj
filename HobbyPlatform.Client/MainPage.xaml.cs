@@ -1,4 +1,5 @@
 ﻿using HobbyPlatform.Client.Services;
+using HobbyPlatform.Client.Helpers;
 
 namespace HobbyPlatform.Client;
 
@@ -15,8 +16,10 @@ public partial class MainPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await AnimationHelper.AnimatePageEntryAsync(PageContent);
         if (HobbiesCollectionView.ItemsSource is null)
             await LoadHobbiesAsync();
+        AnimationHelper.AttachPressAnimations(PageContent);
     }
 
     private async void OnLoadHobbiesClicked(object? sender, EventArgs e) =>
@@ -25,7 +28,7 @@ public partial class MainPage : ContentPage
     private async void OnFilterChanged(object? sender, EventArgs e) =>
         await LoadHobbiesAsync();
 
-    private async void OnCardFavoriteClicked(object? sender, EventArgs e)
+    private async void OnCardFavoriteClicked(object? sender, TappedEventArgs e)
     {
         var userId = ServiceHelper.Get<AuthService>().CurrentUserId;
         if (userId is null)
@@ -33,11 +36,18 @@ public partial class MainPage : ContentPage
             AppNavigator.ShowLogin();
             return;
         }
-        if (sender is Button button && button.CommandParameter is Guid hobbyId)
+        if (sender is TapGestureRecognizer tap && tap.CommandParameter is Guid hobbyId)
         {
-            await _apiService.ToggleFavoriteAsync(hobbyId, userId.Value);
-            button.Text = button.Text == "❤️" ? "🤍" : "❤️";
-            button.BackgroundColor = Color.FromArgb(button.Text == "❤️" ? "#C86D51" : "#FFFFFF");
+            if (await _apiService.ToggleFavoriteAsync(hobbyId, userId.Value) &&
+                HobbiesCollectionView.ItemsSource is IEnumerable<HobbyPlatform.Shared.Entities.HobbyEntity> hobbies)
+            {
+                var hobby = hobbies.FirstOrDefault(item => item.Id == hobbyId);
+                if (hobby is not null)
+                {
+                    hobby.IsFavorite = !hobby.IsFavorite;
+                    HobbiesCollectionView.ItemsSource = hobbies.ToList();
+                }
+            }
         }
     }
 
@@ -53,11 +63,18 @@ public partial class MainPage : ContentPage
         await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobby.Id}");
     }
 
+    private async void OnHobbyCardPressed(object? sender, TappedEventArgs e)
+    {
+        if (sender is Border border)
+            await AnimationHelper.AnimatePressAsync(border);
+    }
+
     private async Task LoadHobbiesAsync()
     {
         try
         {
-            var hobbies = await _apiService.GetHobbiesAsync(HobbySearchBar.Text);
+            var userId = ServiceHelper.Get<AuthService>().CurrentUserId ?? Guid.Empty;
+            var hobbies = await _apiService.GetHobbiesAsync(HobbySearchBar.Text, userId);
             var category = CategoryFilterPicker.SelectedItem?.ToString();
             if (!string.IsNullOrEmpty(category) && category != "Усі категорії")
                 hobbies = hobbies.Where(h => h.Category == category).ToList();
