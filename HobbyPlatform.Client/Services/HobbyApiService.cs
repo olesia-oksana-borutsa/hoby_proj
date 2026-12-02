@@ -171,10 +171,12 @@ public class HobbyApiService
         return (await response.Content.ReadFromJsonAsync<HobbyEntity>(ApiHttp.Options), null);
     }
 
-    public async Task<bool> SubscribeAsync(Guid hobbyId, Guid userId)
+    public async Task<(bool Success, string? Error)> SubscribeAsync(Guid hobbyId, Guid userId)
     {
         var response = await _http.PostAsync($"api/Hobbies/{hobbyId}/subscribe?userId={userId}", null);
-        return response.IsSuccessStatusCode;
+        if (!response.IsSuccessStatusCode)
+            return (false, await ApiHttp.ReadErrorAsync(response));
+        return (true, null);
     }
 
     public async Task<List<HobbyCommentEntity>> GetCommentsAsync(Guid hobbyId, Guid userId)

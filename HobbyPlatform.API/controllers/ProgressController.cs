@@ -2,6 +2,7 @@ using HobbyPlatform.API.Data;
 using HobbyPlatform.Shared.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace HobbyPlatform.API.Controllers;
 
@@ -36,8 +37,7 @@ public class ProgressController : ControllerBase
     [HttpPost("complete-task")]
     public async Task<IActionResult> CompleteTask([FromQuery] Guid userId, [FromQuery] Guid taskId)
     {
-        if (await _context.UserProgresses.AnyAsync(p => p.UserId == userId && p.TaskId == taskId))
-            return BadRequest(new { message = "Бали за це завдання вже отримано" });
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var task = await _context.Tasks.FindAsync(taskId);
         if (task == null)
@@ -51,11 +51,24 @@ public class ProgressController : ControllerBase
         if (hobby == null)
             return NotFound(new { message = "Курс не знайдено" });
 
-        var isAuthor = hobby.AuthorId == userId;
+        if (hobby.AuthorId == userId)
+            return BadRequest(new { message = "Автор не може отримувати XP за власний курс" });
+
         var isSubscribed = await _context.HobbySubscriptions
             .AnyAsync(s => s.UserId == userId && s.HobbyId == hobby.Id);
-        if (!isAuthor && !isSubscribed)
+        if (!isSubscribed)
             return BadRequest(new { message = "Для виконання завдань потрібно підписатися на курс" });
+        if (task.XpReward is < 5 or > 50)
+            return BadRequest(new { message = "XP за крок має бути в межах від 5 до 50" });
+
+        var totalCourseXp = await _context.Tasks
+            .Where(courseTask => courseTask.HobbyId == hobby.Id)
+            .SumAsync(courseTask => (long)courseTask.XpReward);
+        if (totalCourseXp > 100)
+            return BadRequest(new { message = "Загальна кількість балів за курс не може перевищувати 100 XP" });
+
+        if (await _context.UserProgresses.AnyAsync(p => p.UserId == userId && p.TaskId == taskId))
+            return BadRequest(new { message = "Бали за це завдання вже отримано" });
 
         _context.UserProgresses.Add(new UserProgressEntity
         {
@@ -65,7 +78,7 @@ public class ProgressController : ControllerBase
             CompletedAt = DateTime.UtcNow
         });
 
-        user.TotalXp += task.XpReward > 0 ? task.XpReward : 50;
+        user.TotalXp += task.XpReward;
         var newLevel = (user.TotalXp / 100) + 1;
         if (newLevel > user.Level)
         {
@@ -82,13 +95,14 @@ public class ProgressController : ControllerBase
             });
         }
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return Ok(new
         {
             completed = true,
             totalXp = user.TotalXp,
             level = user.Level,
-            xpReward = task.XpReward > 0 ? task.XpReward : 50
+            xpReward = task.XpReward
         });
     }
 }

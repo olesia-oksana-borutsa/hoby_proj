@@ -42,6 +42,7 @@ public partial class CourseEditorPage : ContentPage
         _api = ServiceHelper.Get<HobbyApiService>();
         StepsCollectionView.ItemsSource = _steps;
         AddressSuggestionsView.ItemsSource = _addressSuggestions;
+        UpdateXpLimitIndicator();
     }
 
     private async Task LoadAsync()
@@ -100,6 +101,7 @@ public partial class CourseEditorPage : ContentPage
         StepsCollectionView.ItemsSource = null;
         StepsCollectionView.ItemsSource = _steps;
         _isLoading = false;
+        UpdateXpLimitIndicator();
     }
 
     private async void OnOfflineToggled(object? sender, ToggledEventArgs e)
@@ -291,6 +293,7 @@ public partial class CourseEditorPage : ContentPage
         });
         StepsCollectionView.ItemsSource = null;
         StepsCollectionView.ItemsSource = _steps;
+        UpdateXpLimitIndicator();
         StepTitleEntry.Text = string.Empty;
         StepDescriptionEditor.Text = string.Empty;
         StepInstructionsEditor.Text = string.Empty;
@@ -300,6 +303,18 @@ public partial class CourseEditorPage : ContentPage
 
     private async void OnSaveClicked(object? sender, EventArgs e)
     {
+        var xpValidationMessage = GetXpValidationMessage();
+        if (xpValidationMessage is not null)
+        {
+            await XpValidationModal.ShowAsync(
+                "Перевірте бали за курс",
+                xpValidationMessage,
+                "Зрозуміло",
+                string.Empty,
+                Color.FromArgb("#C86D51"));
+            return;
+        }
+
         var userId = _auth.CurrentUserId;
         if (userId is null)
             return;
@@ -351,5 +366,31 @@ public partial class CourseEditorPage : ContentPage
             await Shell.Current.GoToAsync("..");
         else if (!string.IsNullOrWhiteSpace(result.Error))
             await DisplayAlertAsync("Не вдалося зберегти курс", result.Error, "OK");
+    }
+
+    private void OnTaskXpChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (sender is Entry { BindingContext: HobbyTaskDto task })
+            task.XpReward = int.TryParse(e.NewTextValue, out var xp) ? xp : 0;
+        UpdateXpLimitIndicator();
+    }
+
+    private void UpdateXpLimitIndicator()
+    {
+        var totalXp = _steps.Sum(step => (long)step.XpReward);
+        XpLimitLabel.Text = $"Бали за курс: {totalXp} / 100 XP (макс. 50 XP за один крок)";
+        XpLimitLabel.TextColor = GetXpValidationMessage() is null
+            ? Color.FromArgb("#1B4332")
+            : Color.FromArgb("#C86D51");
+    }
+
+    private string? GetXpValidationMessage()
+    {
+        var errors = new List<string>();
+        if (_steps.Any(step => step.XpReward is < 5 or > 50))
+            errors.Add("Для кожного кроку задайте від 5 до 50 XP.");
+        if (_steps.Sum(step => (long)step.XpReward) > 100)
+            errors.Add("Загальна кількість балів за курс не може перевищувати 100 XP.");
+        return errors.Count == 0 ? null : string.Join(Environment.NewLine, errors);
     }
 }

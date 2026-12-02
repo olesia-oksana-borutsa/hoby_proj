@@ -7,10 +7,12 @@
              BackgroundColor="#FAF8F5">
 
     <ScrollView>
-        <VerticalStackLayout Padding="28,48,28,32" Spacing="18" VerticalOptions="Center">
+        <VerticalStackLayout Padding="24,32" Spacing="16"
+                             HorizontalOptions="Fill" VerticalOptions="Center">
 
             <Label Text="Hobby"
                    FontSize="34"
+                   FontFamily="Georgia"
                    FontAttributes="Bold"
                    TextColor="#1B4332"
                    HorizontalTextAlignment="Center" />
@@ -20,47 +22,57 @@
                    TextColor="#7A7A7A"
                    HorizontalTextAlignment="Center" />
 
-            <Border BackgroundColor="#FFFFFF"
-                    StrokeThickness="0"
-                    StrokeShape="RoundRectangle 16"
-                    Padding="18"
-                    Margin="0,12,0,0">
+            <Border x:Name="FormCard"
+                    BackgroundColor="#FFFFFF"
+                    Stroke="#E4DDD2"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="32"
+                    Margin="0,8,0,0"
+                    WidthRequest="420"
+                    MaximumWidthRequest="440"
+                    HorizontalOptions="Center">
+                <Border.Shadow>
+                    <Shadow Brush="#222222" Offset="0,6" Radius="18" Opacity="0.12" />
+                </Border.Shadow>
                 <VerticalStackLayout Spacing="14">
 
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Email" TextColor="#8EAA98" FontSize="12" />
-                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                        <Label Text="Email" TextColor="#7A7A7A" FontSize="12" />
+                        <Border BackgroundColor="#FAF8F5" Stroke="#D8D0C5" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12" Padding="12,4">
                             <Entry x:Name="EmailEntry"
                                    Placeholder="you@email.com"
-                                   PlaceholderColor="#5E7A68"
-                                   TextColor="#E7F2EB"
+                                   PlaceholderColor="#8A8175"
+                                   TextColor="#222222"
                                    Keyboard="Email"
                                    BackgroundColor="Transparent" />
                         </Border>
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Пароль" TextColor="#8EAA98" FontSize="12" />
-                        <Border BackgroundColor="#0C1A13" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,4">
+                        <Label Text="Пароль" TextColor="#7A7A7A" FontSize="12" />
+                        <Border BackgroundColor="#FAF8F5" Stroke="#D8D0C5" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 12" Padding="12,4">
                             <Entry x:Name="PasswordEntry"
                                    Placeholder="Ваш пароль"
-                                   PlaceholderColor="#5E7A68"
-                                   TextColor="#E7F2EB"
+                                   PlaceholderColor="#8A8175"
+                                   TextColor="#222222"
                                    IsPassword="True"
                                    BackgroundColor="Transparent" />
                         </Border>
                     </VerticalStackLayout>
 
                     <Label x:Name="ErrorLabel"
-                           TextColor="#E07A5F"
+                           TextColor="#C86D51"
                            FontSize="13"
                            IsVisible="False" />
 
                     <Button x:Name="LoginButton"
                             Text="Увійти"
                             Clicked="OnLoginClicked"
-                            BackgroundColor="#2F6B4F"
-                            TextColor="#E7F2EB"
+                            BackgroundColor="#1B4332"
+                            TextColor="#FFFFFF"
                             CornerRadius="10"
                             HeightRequest="48"
                             FontAttributes="Bold" />
@@ -70,7 +82,7 @@
             <Button Text="Немає акаунта? Зареєструватися"
                     Clicked="OnRegisterClicked"
                     BackgroundColor="Transparent"
-                    TextColor="#A7CDB6"
+                    TextColor="#7A7A7A"
                     FontAttributes="Bold" />
 
         </VerticalStackLayout>

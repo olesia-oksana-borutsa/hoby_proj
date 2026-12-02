@@ -91,6 +91,7 @@ public class HobbyDetailsDto
     public bool IsSubscribed { get; set; }
     public bool IsFavorite { get; set; }
     public int CompletedTaskCount { get; set; }
+    public int TotalTaskCount { get; set; }
     public bool IsCompleted { get; set; }
 }
 

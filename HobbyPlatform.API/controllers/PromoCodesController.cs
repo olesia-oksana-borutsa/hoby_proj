@@ -31,6 +31,12 @@ public class PromoCodesController : ControllerBase
     [HttpPost("validate")]
     public async Task<IActionResult> Validate(ValidatePromoCodeDto dto)
     {
+        var hobby = await _context.Hobbies.FindAsync(dto.HobbyId);
+        if (hobby == null)
+            return NotFound(new { message = "Курс не знайдено" });
+        if (hobby.EstimatedMonthlyCost <= 0)
+            return BadRequest(new { message = "Для безкоштовного курсу промокод не потрібен" });
+
         var now = DateTime.UtcNow;
         var promo = await _context.UserPromoCodes.FirstOrDefaultAsync(p =>
             p.UserId == dto.UserId &&
@@ -39,14 +45,18 @@ public class PromoCodesController : ControllerBase
             (p.ExpiresAt == null || p.ExpiresAt > now));
         if (promo == null)
             return BadRequest(new { message = "Промокод недійсний або вже використаний" });
-        if (!await _context.Hobbies.AnyAsync(h => h.Id == dto.HobbyId))
-            return NotFound(new { message = "Курс не знайдено" });
         return Ok(new { discountPercent = promo.DiscountPercent });
     }
 
     [HttpPost("apply")]
     public async Task<IActionResult> Apply(ApplyPromoCodeDto dto)
     {
+        var hobby = await _context.Hobbies.FindAsync(dto.HobbyId);
+        if (hobby == null)
+            return NotFound(new { message = "Курс не знайдено" });
+        if (hobby.EstimatedMonthlyCost <= 0)
+            return BadRequest(new { message = "Для безкоштовного курсу промокод не потрібен" });
+
         var now = DateTime.UtcNow;
         var promo = await _context.UserPromoCodes.FirstOrDefaultAsync(p =>
             p.UserId == dto.UserId &&

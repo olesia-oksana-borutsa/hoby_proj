@@ -12,6 +12,13 @@ public partial class LoginPage : ContentPage
         _auth = ServiceHelper.Get<AuthService>();
     }
 
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (width > 0)
+            FormCard.WidthRequest = width >= 600 ? 420 : Math.Max(0, width - 48);
+    }
+
     private async void OnLoginClicked(object? sender, EventArgs e)
     {
         ErrorLabel.IsVisible = false;

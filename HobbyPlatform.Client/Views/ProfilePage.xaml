@@ -207,8 +207,11 @@
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource CraftCardBorderStyle}"
-                                            Padding="0" StrokeShape="RoundRectangle 14"
-                                            BackgroundColor="#FFFFFF">
+                                            Padding="0" Stroke="#E4DDD2" StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                                        <Border.Shadow>
+                                            <Shadow Brush="#222222" Offset="0,3" Radius="10" Opacity="0.08" />
+                                        </Border.Shadow>
                                         <Grid RowDefinitions="180,Auto" RowSpacing="0">
                                             <Border Grid.Row="0" StrokeThickness="0"
                                                     StrokeShape="RoundRectangle 14,14,0,0">
@@ -243,10 +246,16 @@
                                                           ActionText="Переглянути курси"
                                                           ActionClicked="OnBrowseCoursesClicked" />
                             </CollectionView.EmptyView>
+                            <CollectionView.ItemsLayout>
+                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="14" />
+                            </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="8" Margin="0,0,0,8" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
+                                    <Border Padding="8" Stroke="#E4DDD2" StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                                        <Border.Shadow>
+                                            <Shadow Brush="#222222" Offset="0,3" Radius="10" Opacity="0.08" />
+                                        </Border.Shadow>
                                         <Grid ColumnDefinitions="80,*" ColumnSpacing="10">
                                             <Image Source="{Binding Hobby.CoverImageUrl}" WidthRequest="80"
                                                    HeightRequest="80" Aspect="AspectFill">
@@ -281,11 +290,17 @@
                                                           ActionText="Переглянути каталог"
                                                           ActionClicked="OnBrowseCoursesClicked" />
                             </CollectionView.EmptyView>
+                            <CollectionView.ItemsLayout>
+                                <LinearItemsLayout Orientation="Vertical" ItemSpacing="14" />
+                            </CollectionView.ItemsLayout>
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource CraftCardBorderStyle}"
-                                            Padding="8" Margin="0,0,0,8" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
+                                            Padding="8" Stroke="#E4DDD2" StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                                        <Border.Shadow>
+                                            <Shadow Brush="#222222" Offset="0,3" Radius="10" Opacity="0.08" />
+                                        </Border.Shadow>
                                         <Grid ColumnDefinitions="80,*" ColumnSpacing="10">
                                             <Image Source="{Binding CoverImageUrl}" WidthRequest="80"
                                                    HeightRequest="80" Aspect="AspectFill">
@@ -334,8 +349,11 @@
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource CraftCardBorderStyle}"
-                                            Padding="0" StrokeShape="RoundRectangle 14"
-                                            BackgroundColor="#FFFFFF">
+                                            Padding="0" Stroke="#E4DDD2" StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                                        <Border.Shadow>
+                                            <Shadow Brush="#222222" Offset="0,3" Radius="10" Opacity="0.08" />
+                                        </Border.Shadow>
                                         <Grid RowDefinitions="180,Auto">
                                             <Border Grid.Row="0" StrokeThickness="0"
                                                     StrokeShape="RoundRectangle 14,14,0,0">
@@ -382,8 +400,11 @@
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource CraftCardBorderStyle}"
-                                            Padding="0" StrokeShape="RoundRectangle 14"
-                                            BackgroundColor="#FFFFFF">
+                                            Padding="0" Stroke="#E4DDD2" StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                                        <Border.Shadow>
+                                            <Shadow Brush="#222222" Offset="0,3" Radius="10" Opacity="0.08" />
+                                        </Border.Shadow>
                                         <Grid RowDefinitions="180,Auto">
                                             <Border Grid.Row="0" StrokeThickness="0"
                                                     StrokeShape="RoundRectangle 14,14,0,0">
@@ -643,6 +664,7 @@
         </ScrollView>
         </Grid>
         </Grid>
+        <controls:ConfirmationModal x:Name="LogoutModal" Grid.RowSpan="2" />
     </Grid>
 
 </ContentPage>

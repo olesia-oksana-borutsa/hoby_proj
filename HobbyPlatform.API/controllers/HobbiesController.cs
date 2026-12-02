@@ -87,6 +87,9 @@ public class HobbiesController : ControllerBase
             return BadRequest(new { message = "AuthorId є обов'язковим" });
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest(new { message = "Назва є обов'язковою" });
+        var xpValidationError = ValidateTaskXp(dto.Tasks);
+        if (xpValidationError is not null)
+            return BadRequest(new { message = xpValidationError });
         if (await _context.Users.FindAsync(dto.AuthorId) == null)
             return BadRequest(new { message = "Автора не знайдено" });
 
@@ -130,7 +133,7 @@ public class HobbiesController : ControllerBase
             Longitude = coordinates.Longitude
         };
 
-        AddTasks(hobby, dto.Tasks);
+        AddTasks(hobby, dto.Tasks ?? []);
         _context.Hobbies.Add(hobby);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetHobbyById), new { id = hobby.Id }, hobby);
@@ -144,6 +147,9 @@ public class HobbiesController : ControllerBase
             return NotFound(new { message = "Хобі не знайдено" });
         if (hobby.AuthorId != dto.AuthorId)
             return Forbid();
+        var xpValidationError = ValidateTaskXp(dto.Tasks);
+        if (xpValidationError is not null)
+            return BadRequest(new { message = xpValidationError });
 
         (double? Latitude, double? Longitude) coordinates;
         try
@@ -185,7 +191,7 @@ public class HobbiesController : ControllerBase
             .Where(t => t.HobbyId == id)
             .ExecuteDeleteAsync();
         hobby.Tasks = new List<TaskEntity>();
-        AddTasks(hobby, dto.Tasks);
+        AddTasks(hobby, dto.Tasks ?? []);
         await _context.SaveChangesAsync();
         return Ok(hobby);
     }
@@ -224,6 +230,22 @@ public class HobbiesController : ControllerBase
         var canViewFullSteps = hobby.AuthorId == userId ||
             await _context.HobbySubscriptions.AnyAsync(s => s.HobbyId == id && s.UserId == userId);
         var totalTaskCount = hobby.Tasks.Count;
+        List<Guid> completedTaskIds = [];
+        if (userId != Guid.Empty)
+        {
+            var userProgressTaskIds = await _context.UserProgresses
+                .Where(progress => progress.UserId == userId && progress.IsCompleted)
+                .Select(progress => progress.TaskId)
+                .ToListAsync();
+            var hobbyTaskIds = hobby.Tasks.Select(task => task.Id).ToHashSet();
+            completedTaskIds = userProgressTaskIds
+                .Where(taskId => hobbyTaskIds.Contains(taskId))
+                .Distinct()
+                .ToList();
+        }
+
+        foreach (var task in hobby.Tasks)
+            task.IsCompleted = completedTaskIds.Contains(task.Id);
 
         if (!canViewFullSteps)
         {
@@ -244,11 +266,7 @@ public class HobbiesController : ControllerBase
         var averageRating = await ratingQuery.AnyAsync()
             ? await ratingQuery.AverageAsync(r => r.Rating)
             : 0d;
-        var completedTaskCount = userId == Guid.Empty
-            ? 0
-            : await _context.UserProgresses.CountAsync(p =>
-                p.UserId == userId && p.IsCompleted &&
-                _context.Tasks.Where(t => t.HobbyId == id).Select(t => t.Id).Contains(p.TaskId));
+        var completedTaskCount = completedTaskIds.Count;
 
         return Ok(new HobbyDetailsDto
         {
@@ -263,6 +281,7 @@ public class HobbiesController : ControllerBase
             IsFavorite = userId != Guid.Empty &&
                 await _context.FavoriteHobbies.AnyAsync(f => f.HobbyId == id && f.UserId == userId),
             CompletedTaskCount = completedTaskCount,
+            TotalTaskCount = totalTaskCount,
             IsCompleted = totalTaskCount > 0 && completedTaskCount >= totalTaskCount
         });
     }
@@ -671,9 +690,12 @@ public class HobbiesController : ControllerBase
         {
             var author = await _context.Users.FindAsync(hobby.AuthorId);
             var total = hobby.Tasks.Count;
-            var taskIds = hobby.Tasks.Select(t => t.Id).ToHashSet();
-            var completed = await _context.UserProgresses.CountAsync(p =>
-                p.UserId == userId && p.IsCompleted && taskIds.Contains(p.TaskId));
+            var taskIds = hobby.Tasks.Select(task => task.Id).ToHashSet();
+            var userProgressTaskIds = await _context.UserProgresses
+                .Where(progress => progress.UserId == userId && progress.IsCompleted)
+                .Select(progress => progress.TaskId)
+                .ToListAsync();
+            var completed = userProgressTaskIds.Count(taskIds.Contains);
             result.Add(new SubscribedHobbyDto
             {
                 Hobby = hobby,
@@ -718,8 +740,8 @@ public class HobbiesController : ControllerBase
     [HttpPost("tasks/{taskId:guid}/complete")]
     public async Task<IActionResult> CompleteTask(Guid taskId, [FromQuery] Guid userId)
     {
-        if (await _context.UserProgresses.AnyAsync(p => p.UserId == userId && p.TaskId == taskId))
-            return BadRequest(new { message = "Бали за це завдання вже отримано" });
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
 
         var task = await _context.Tasks.FindAsync(taskId);
         var user = await _context.Users.FindAsync(userId);
@@ -731,36 +753,53 @@ public class HobbiesController : ControllerBase
         var hobby = await _context.Hobbies.FindAsync(task.HobbyId);
         if (hobby == null)
             return NotFound(new { message = "Курс не знайдено" });
-        var isSubscribed = hobby.AuthorId == userId ||
-            await _context.HobbySubscriptions.AnyAsync(s => s.UserId == userId && s.HobbyId == hobby.Id);
+        if (hobby.AuthorId == userId)
+            return BadRequest(new { message = "Автор не може отримувати XP за власний курс" });
+
+        var isSubscribed = await _context.HobbySubscriptions
+            .AnyAsync(s => s.UserId == userId && s.HobbyId == hobby.Id);
         if (!isSubscribed)
             return BadRequest(new { message = "Для виконання завдань потрібно підписатися на курс" });
+        if (task.XpReward is < 5 or > 50)
+            return BadRequest(new { message = "XP за крок має бути в межах від 5 до 50" });
+        var totalCourseXp = await _context.Tasks
+            .Where(courseTask => courseTask.HobbyId == hobby.Id)
+            .SumAsync(courseTask => (long)courseTask.XpReward);
+        if (totalCourseXp > 100)
+            return BadRequest(new { message = "Загальна кількість балів за курс не може перевищувати 100 XP" });
 
-        var progress = await _context.UserProgresses
-            .FirstOrDefaultAsync(p => p.TaskId == taskId && p.UserId == userId);
-        if (progress == null)
+        if (await _context.UserProgresses.AnyAsync(p => p.TaskId == taskId && p.UserId == userId))
+            return BadRequest(new { message = "Бали за це завдання вже отримано" });
+
+        _context.UserProgresses.Add(new UserProgressEntity
         {
-            progress = new UserProgressEntity
-            {
-                TaskId = taskId,
-                UserId = userId,
-                IsCompleted = true,
-                CompletedAt = DateTime.UtcNow
-            };
-            _context.UserProgresses.Add(progress);
-            user.TotalXp += task.XpReward > 0 ? task.XpReward : 50;
-            user.Level = Math.Max(1, 1 + user.TotalXp / 100);
-        }
-        else if (!progress.IsCompleted)
-        {
-            progress.IsCompleted = true;
-            progress.CompletedAt = DateTime.UtcNow;
-            user.TotalXp += task.XpReward > 0 ? task.XpReward : 50;
-            user.Level = Math.Max(1, 1 + user.TotalXp / 100);
-        }
+            TaskId = taskId,
+            UserId = userId,
+            IsCompleted = true,
+            CompletedAt = DateTime.UtcNow
+        });
+        user.TotalXp += task.XpReward;
+        user.Level = Math.Max(1, 1 + user.TotalXp / 100);
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return Ok(new { completed = true, totalXp = user.TotalXp, level = user.Level });
+    }
+
+    private static string? ValidateTaskXp(IEnumerable<HobbyTaskDto>? tasks)
+    {
+        var rewards = tasks?
+            .Where(task => !string.IsNullOrWhiteSpace(task.Title))
+            .Select(task => task.XpReward)
+            .ToList() ?? [];
+
+        if (rewards.Any(reward => reward < 5))
+            return "Мінімум 5 XP за один крок";
+        if (rewards.Any(reward => reward > 50))
+            return "Максимум 50 XP за один крок";
+        if (rewards.Sum(reward => (long)reward) > 100)
+            return "Загальна кількість балів за курс не може перевищувати 100 XP";
+        return null;
     }
 
     private static void AddTasks(HobbyEntity hobby, IEnumerable<HobbyTaskDto> tasks)
@@ -777,7 +816,7 @@ public class HobbiesController : ControllerBase
                 MediaUrl = dto.MediaUrl,
                 MediaType = dto.MediaType is "Video" or "Image" ? dto.MediaType : null,
                 OrderIndex = dto.OrderIndex > 0 ? dto.OrderIndex : index,
-                XpReward = dto.XpReward > 0 ? dto.XpReward : 50
+                XpReward = dto.XpReward
             });
             index++;
         }

@@ -413,7 +413,12 @@ public partial class ProfilePage : ContentPage
 
     private async void OnLogoutClicked(object? sender, EventArgs e)
     {
-        var confirmed = await DisplayAlertAsync("Вихід", "Завершити сеанс на цьому пристрої?", "Вийти", "Скасувати");
+        var confirmed = await LogoutModal.ShowAsync(
+            "Вихід з акаунта",
+            "Ви впевнені, що хочете завершити сеанс?",
+            "Вийти",
+            "Залишитися",
+            Color.FromArgb("#C86D51"));
         if (!confirmed)
             return;
 

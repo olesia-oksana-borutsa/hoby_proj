@@ -124,12 +124,13 @@ public class CommunityController : ControllerBase
             .Where(p => p.UserId == userId)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
+        var projectIds = projects.Select(project => project.Id).ToList();
 
         var comments = await _context.ProjectComments
-            .Where(c => projects.Select(p => p.Id).Contains(c.ProjectId))
+            .Where(c => projectIds.Contains(c.ProjectId))
             .ToListAsync();
         var likes = await _context.ProjectLikes
-            .Where(l => projects.Select(p => p.Id).Contains(l.ProjectId))
+            .Where(l => projectIds.Contains(l.ProjectId))
             .ToListAsync();
         var commentUserIds = comments.Select(comment => comment.UserId)
             .Append(userId)

@@ -45,7 +45,11 @@ using (var scope = app.Services.CreateScope())
             await context.Database.MigrateAsync();
             await DbSeeder.SeedAsync(context);
         }
-    } catch { }
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Database migration or unowned hobby cleanup failed.");
+    }
 }
 
 if (app.Environment.IsDevelopment())

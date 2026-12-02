@@ -11,6 +11,7 @@
              Shell.TabBarIsVisible="False">
     <ContentPage.Resources>
         <converters:InitialsConverter x:Key="InitialsConverter" />
+        <converters:MediaTypeToBoolConverter x:Key="MediaTypeConverter" />
     </ContentPage.Resources>
     <Grid RowDefinitions="Auto,*">
         <controls:NavigationHeader Grid.Row="0" />
@@ -82,14 +83,17 @@
                                        TextDecorations="Strikethrough" IsVisible="False" />
                                 <Label x:Name="PriceLabel" TextColor="#1B4332"
                                        FontAttributes="Bold" FontSize="18" />
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Grid x:Name="PromoEntryBlock" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <Entry x:Name="PromoCodeEntry" Placeholder="Промокод"
                                            BackgroundColor="#FFFFFF" TextColor="#222222"
                                            PlaceholderColor="#7A7A7A" />
                                     <Button Grid.Column="1" Text="Застосувати" Clicked="OnApplyPromoClicked"
                                             BackgroundColor="#C86D51" TextColor="White" />
                                 </Grid>
-                                <Label x:Name="PromoStatusLabel" TextColor="#C86D51" />
+                                <Label x:Name="PromoStatusLabel" TextColor="#C86D51" IsVisible="False" />
+                                <Label x:Name="FreeCoursePromoLabel"
+                                       Text="Цей курс безкоштовний — промокод не потрібен"
+                                       TextColor="#7A7A7A" IsVisible="False" />
                             </VerticalStackLayout>
                         </Border>
                         <Button x:Name="SubscribeButton" Text="Зголоситися / Підписатися на курс"
@@ -157,6 +161,19 @@
 
             <VerticalStackLayout x:Name="CourseStepsBlock" Spacing="10">
             <Label Text="Кроки курсу" FontSize="20" FontAttributes="Bold" TextColor="#1B4332" />
+            <Border BackgroundColor="#FFFFFF" Stroke="#E4DDD2" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14" Padding="14">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label x:Name="ProgressLabel" Text="Прогрес: 0%"
+                               FontAttributes="Bold" TextColor="#222222" />
+                        <Label x:Name="EarnedXpLabel" Grid.Column="1" Text="0 XP"
+                               FontAttributes="Bold" TextColor="#C86D51" />
+                    </Grid>
+                    <ProgressBar x:Name="CourseProgressBar" Progress="0"
+                                 ProgressColor="#1B4332" />
+                </VerticalStackLayout>
+            </Border>
             <CollectionView x:Name="StepsCollectionView">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
@@ -176,13 +193,32 @@
                                 </Grid>
                                 <Label Text="{Binding Description}" TextColor="#222222" />
                                 <Label Text="{Binding DetailedInstructions}" TextColor="#222222" />
+                                <Image Source="{Binding MediaUrl}"
+                                       HeightRequest="220"
+                                       Aspect="AspectFit"
+                                       HorizontalOptions="Fill"
+                                       IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}">
+                                    <Image.Triggers>
+                                        <DataTrigger TargetType="Image" Binding="{Binding MediaUrl}" Value="{x:Null}">
+                                            <Setter Property="IsVisible" Value="False" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Image" Binding="{Binding MediaUrl}" Value="">
+                                            <Setter Property="IsVisible" Value="False" />
+                                        </DataTrigger>
+                                    </Image.Triggers>
+                                    <Image.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnStepImageTapped" />
+                                    </Image.GestureRecognizers>
+                                </Image>
                                 <toolkit:MediaElement Source="{Binding MediaUrl}"
                                                       ShouldShowPlaybackControls="True"
                                                       ShouldAutoPlay="False"
-                                                      HeightRequest="220" />
+                                                      HeightRequest="220"
+                                                      IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Video}" />
                                 <HorizontalStackLayout>
-                                    <CheckBox Color="#1B4332" CheckedChanged="OnStepChecked" />
-                                    <Label Text="Виконано (+50 XP)" TextColor="#C86D51"
+                                    <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}"
+                                              Color="#1B4332" CheckedChanged="OnStepChecked" />
+                                    <Label Text="Виконано" TextColor="#C86D51"
                                            FontAttributes="Bold" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
@@ -392,5 +428,38 @@
         </VerticalStackLayout>
         </ScrollView>
         </Grid>
+        <Grid x:Name="StepImageModal"
+              Grid.RowSpan="2"
+              ZIndex="99"
+              IsVisible="False"
+              BackgroundColor="#D9000000"
+              Padding="20">
+            <Border BackgroundColor="#FFFFFF"
+                    Stroke="#E4DDD2"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="16"
+                    MaximumWidthRequest="1000"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center">
+                <Border.Shadow>
+                    <Shadow Brush="#222222" Offset="0,8" Radius="22" Opacity="0.18" />
+                </Border.Shadow>
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <Button Text="Закрити"
+                            Clicked="OnCloseStepImageModal"
+                            BackgroundColor="#1B4332"
+                            TextColor="#FFFFFF"
+                            HorizontalOptions="End" />
+                    <Image x:Name="StepImageViewer"
+                           Grid.Row="1"
+                           HeightRequest="650"
+                           Aspect="AspectFit"
+                           HorizontalOptions="Fill"
+                           VerticalOptions="Fill" />
+                </Grid>
+            </Border>
+        </Grid>
+        <controls:ConfirmationModal x:Name="ActionModal" Grid.RowSpan="2" />
     </Grid>
 </ContentPage>

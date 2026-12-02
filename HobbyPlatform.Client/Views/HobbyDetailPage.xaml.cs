@@ -3,6 +3,7 @@ using HobbyPlatform.Shared.Entities;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Client.Helpers;
 using System.Globalization;
+using System.Text.Json;
 
 namespace HobbyPlatform.Client.Views;
 
@@ -14,6 +15,8 @@ public partial class HobbyDetailPage : ContentPage
     private Guid _hobbyId;
     private HobbyEntity? _hobby;
     private bool _isSubscribed;
+    private int _totalTaskCount;
+    private readonly HashSet<Guid> _pendingTaskIds = [];
     private string? _finalMediaUrl;
     private string? _finalMediaType;
     private int _promoDiscount;
@@ -53,6 +56,30 @@ public partial class HobbyDetailPage : ContentPage
 
     private async Task LoadAsync()
     {
+        try
+        {
+            await LoadHobbyDetailsCoreAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await ShowPageWarningAsync("Не вдалося завантажити курс", ex.Message);
+        }
+        catch (TaskCanceledException)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося завантажити курс",
+                "Час очікування відповіді сервера вичерпано.");
+        }
+        catch (JsonException ex)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося завантажити курс",
+                $"Сервер повернув некоректні дані: {ex.Message}");
+        }
+    }
+
+    private async Task LoadHobbyDetailsCoreAsync()
+    {
         var userId = _auth.CurrentUserId ?? Guid.Empty;
         var details = await _api.GetHobbyDetailsAsync(_hobbyId, userId);
         if (details is null)
@@ -60,9 +87,15 @@ public partial class HobbyDetailPage : ContentPage
         _hobby = details.Hobby;
         await LoadLocationsAsync();
         _isSubscribed = details.IsSubscribed;
+        _totalTaskCount = details.TotalTaskCount;
+        UpdateTaskProgress();
         _promoDiscount = 0;
         _basePrice = _hobby.EstimatedMonthlyCost;
         UpdatePrice();
+        PromoEntryBlock.IsVisible = _basePrice > 0;
+        PromoStatusLabel.IsVisible = false;
+        PromoStatusLabel.Text = string.Empty;
+        FreeCoursePromoLabel.IsVisible = _basePrice <= 0;
 
         TitleLabel.Text = _hobby.Title;
         DescriptionLabel.Text = _hobby.Description;
@@ -191,6 +224,13 @@ public partial class HobbyDetailPage : ContentPage
 
     private async void OnApplyPromoClicked(object? sender, EventArgs e)
     {
+        if (_hobby is null || _hobby.EstimatedMonthlyCost <= 0)
+        {
+            PromoEntryBlock.IsVisible = false;
+            FreeCoursePromoLabel.IsVisible = true;
+            return;
+        }
+
         var userId = _auth.CurrentUserId;
         if (userId is null)
         {
@@ -201,12 +241,14 @@ public partial class HobbyDetailPage : ContentPage
         if (string.IsNullOrWhiteSpace(code))
         {
             PromoStatusLabel.Text = "Введіть промокод.";
+            PromoStatusLabel.IsVisible = true;
             return;
         }
         var (discount, error) = await _api.ValidatePromoCodeAsync(userId.Value, code, _hobbyId);
         if (error is not null)
         {
             PromoStatusLabel.Text = error;
+            PromoStatusLabel.IsVisible = true;
             return;
         }
         if (await _api.ApplyPromoCodeAsync(userId.Value, code, _hobbyId))
@@ -214,14 +256,40 @@ public partial class HobbyDetailPage : ContentPage
             _promoDiscount = discount;
             UpdatePrice();
             PromoStatusLabel.Text = $"Застосовано знижку {_promoDiscount}%";
+            PromoStatusLabel.IsVisible = true;
         }
         else
         {
             PromoStatusLabel.Text = "Не вдалося застосувати промокод.";
+            PromoStatusLabel.IsVisible = true;
         }
     }
 
     private async void OnSubscribeClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            await SubscribeToCourseAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await ShowPageWarningAsync("Не вдалося підписатися", ex.Message);
+        }
+        catch (TaskCanceledException)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося підписатися",
+                "Час очікування відповіді сервера вичерпано.");
+        }
+        catch (JsonException ex)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося підписатися",
+                $"Сервер повернув некоректні дані: {ex.Message}");
+        }
+    }
+
+    private async Task SubscribeToCourseAsync()
     {
         var userId = _auth.CurrentUserId;
         if (userId is null)
@@ -229,12 +297,63 @@ public partial class HobbyDetailPage : ContentPage
             AppNavigator.ShowLogin();
             return;
         }
-        if (await _api.SubscribeAsync(_hobbyId, userId.Value))
+
+        try
         {
+            var (success, error) = await _api.SubscribeAsync(_hobbyId, userId.Value);
+            if (!success)
+            {
+                await ShowPageWarningAsync(
+                    "Не вдалося підписатися",
+                    error ?? "Сервер відхилив запит на підписку.");
+                return;
+            }
+
             _isSubscribed = true;
+            SubscribeButton.Text = "Ви підписані на курс";
+            SubscribeButton.IsEnabled = false;
             CourseStepsBlock.IsVisible = true;
             await LoadAsync();
         }
+        catch (HttpRequestException ex)
+        {
+            await ShowPageWarningAsync("Не вдалося підписатися", ex.Message);
+        }
+        catch (TaskCanceledException)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося підписатися",
+                "Час очікування відповіді сервера вичерпано.");
+        }
+        catch (JsonException ex)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося підписатися",
+                $"Сервер повернув некоректні дані: {ex.Message}");
+        }
+    }
+
+    private Task<bool> ShowPageWarningAsync(string title, string message) =>
+        ActionModal.ShowAsync(
+            title,
+            message,
+            "Зрозуміло",
+            string.Empty,
+            Color.FromArgb("#C86D51"));
+
+    private void UpdateTaskProgress()
+    {
+        if (_hobby is null)
+            return;
+
+        var completedTasks = _hobby.Tasks.Where(task => task.IsCompleted).ToList();
+        var completedCount = completedTasks.Count;
+        var progress = _totalTaskCount == 0 ? 0 : (double)completedCount / _totalTaskCount;
+        var earnedXp = completedTasks.Sum(task => task.XpReward > 0 ? task.XpReward : 50);
+
+        ProgressLabel.Text = $"Прогрес: {(int)Math.Round(progress * 100)}%";
+        EarnedXpLabel.Text = $"{earnedXp} XP";
+        CourseProgressBar.Progress = progress;
     }
 
     private async void OnCommentClicked(object? sender, EventArgs e)
@@ -394,6 +513,23 @@ public partial class HobbyDetailPage : ContentPage
         ReviewModal.IsVisible = false;
     }
 
+    private void OnStepImageTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Image { BindingContext: TaskEntity task } ||
+            !string.Equals(task.MediaType, "Image", StringComparison.OrdinalIgnoreCase) ||
+            !Uri.TryCreate(task.MediaUrl, UriKind.Absolute, out var imageUri))
+            return;
+
+        StepImageViewer.Source = ImageSource.FromUri(imageUri);
+        StepImageModal.IsVisible = true;
+    }
+
+    private void OnCloseStepImageModal(object? sender, EventArgs e)
+    {
+        StepImageModal.IsVisible = false;
+        StepImageViewer.Source = null;
+    }
+
     private async void OnReplyCommentClicked(object? sender, EventArgs e)
     {
         if (sender is not Button button || button.CommandParameter is not HobbyCommentEntity comment)
@@ -455,15 +591,25 @@ public partial class HobbyDetailPage : ContentPage
 
     private async void OnStepChecked(object? sender, CheckedChangedEventArgs e)
     {
+        if (!e.Value || sender is not CheckBox checkBox ||
+            checkBox.BindingContext is not TaskEntity task || task.IsCompleted)
+            return;
+
         if (!_isSubscribed)
         {
-            if (sender is CheckBox lockedCheckBox)
-                lockedCheckBox.IsChecked = false;
-            await DisplayAlertAsync("Потрібна підписка", "Підпишіться на курс, щоб виконувати завдання та отримувати XP.", "OK");
+            task.IsCompleted = false;
+            checkBox.IsChecked = false;
+            if (await ActionModal.ShowAsync(
+                    "Потрібна підписка на курс",
+                    "Підпишіться на курс, щоб виконувати завдання та отримувати XP.",
+                    "Підписатися зараз",
+                    "Пізніше",
+                    Color.FromArgb("#1B4332"),
+                    Color.FromArgb("#C86D51")))
+                await SubscribeToCourseAsync();
             return;
         }
-        if (!e.Value || sender is not CheckBox checkBox || checkBox.BindingContext is not TaskEntity task)
-            return;
+
         var userId = _auth.CurrentUserId;
         if (userId is null)
         {
@@ -471,9 +617,43 @@ public partial class HobbyDetailPage : ContentPage
             AppNavigator.ShowLogin();
             return;
         }
-        if (await _api.CompleteTaskAsync(task.Id, userId.Value))
-            await LoadAsync();
-        else
-            await DisplayAlertAsync("Помилка", "Бали за це завдання вже отримано або підписка відсутня.", "OK");
+
+        if (!_pendingTaskIds.Add(task.Id))
+            return;
+
+        checkBox.IsEnabled = false;
+        task.IsCompleted = true;
+        UpdateTaskProgress();
+        var completed = false;
+        var failureMessage = "Бали за це завдання вже отримано або підписка відсутня.";
+        try
+        {
+            completed = await _api.CompleteTaskAsync(task.Id, userId.Value);
+        }
+        catch (HttpRequestException ex)
+        {
+            failureMessage = $"Не вдалося зв'язатися з сервером: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            failureMessage = "Час очікування відповіді сервера вичерпано.";
+        }
+        finally
+        {
+            _pendingTaskIds.Remove(task.Id);
+            checkBox.IsEnabled = true;
+        }
+
+        if (completed)
+            return;
+
+        task.IsCompleted = false;
+        UpdateTaskProgress();
+        await ActionModal.ShowAsync(
+            "Не вдалося виконати завдання",
+            $"{failureMessage} Стан завдання відновлено.",
+            "Зрозуміло",
+            string.Empty,
+            Color.FromArgb("#C86D51"));
     }
 }
