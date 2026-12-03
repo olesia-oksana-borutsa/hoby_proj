@@ -79,7 +79,7 @@
                                 Padding="12" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">
                             <VerticalStackLayout Spacing="8">
-                                <Label x:Name="OldPriceLabel" TextColor="#7A7A7A"
+                                <Label x:Name="OldPriceLabel" TextColor="#8A8175"
                                        TextDecorations="Strikethrough" IsVisible="False" />
                                 <Label x:Name="PriceLabel" TextColor="#1B4332"
                                        FontAttributes="Bold" FontSize="18" />
@@ -90,7 +90,7 @@
                                     <Button Grid.Column="1" Text="Застосувати" Clicked="OnApplyPromoClicked"
                                             BackgroundColor="#C86D51" TextColor="White" />
                                 </Grid>
-                                <Label x:Name="PromoStatusLabel" TextColor="#C86D51" IsVisible="False" />
+                                <Label x:Name="PromoStatusLabel" TextColor="#1B4332" IsVisible="False" />
                                 <Label x:Name="FreeCoursePromoLabel"
                                        Text="Цей курс безкоштовний — промокод не потрібен"
                                        TextColor="#7A7A7A" IsVisible="False" />
@@ -174,11 +174,16 @@
                                  ProgressColor="#1B4332" />
                 </VerticalStackLayout>
             </Border>
-            <CollectionView x:Name="StepsCollectionView">
-                <CollectionView.ItemTemplate>
+            <VerticalStackLayout x:Name="StepsLayout" Spacing="10">
+                <BindableLayout.EmptyView>
+                    <Label Text="У програмі поки немає кроків."
+                           TextColor="#8A8175" HorizontalTextAlignment="Center"
+                           Margin="12" />
+                </BindableLayout.EmptyView>
+                <BindableLayout.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource CraftCardBorderStyle}"
-                                Margin="0,0,0,10" Padding="14" StrokeShape="RoundRectangle 14"
+                                Padding="14" StrokeShape="RoundRectangle 14"
                                 StrokeThickness="0" BackgroundColor="#FFFFFF">
                             <VerticalStackLayout Spacing="8">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
@@ -192,29 +197,44 @@
                                     </Border>
                                 </Grid>
                                 <Label Text="{Binding Description}" TextColor="#222222" />
-                                <Label Text="{Binding DetailedInstructions}" TextColor="#222222" />
-                                <Image Source="{Binding MediaUrl}"
-                                       HeightRequest="220"
-                                       Aspect="AspectFit"
-                                       HorizontalOptions="Fill"
-                                       IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}">
-                                    <Image.Triggers>
-                                        <DataTrigger TargetType="Image" Binding="{Binding MediaUrl}" Value="{x:Null}">
-                                            <Setter Property="IsVisible" Value="False" />
+                                <Button Text="Детальніше" Clicked="OnToggleStepDetailsClicked"
+                                        CommandParameter="{Binding .}" IsVisible="{Binding CanViewDetails}"
+                                        BackgroundColor="#1B4332" TextColor="#FFFFFF"
+                                        CornerRadius="10" HorizontalOptions="Start" />
+                                <Label Text="Доступно після підписки" TextColor="#8A8175"
+                                       IsVisible="False">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding CanViewDetails}"
+                                                     Value="False">
+                                            <Setter Property="IsVisible" Value="True" />
                                         </DataTrigger>
-                                        <DataTrigger TargetType="Image" Binding="{Binding MediaUrl}" Value="">
-                                            <Setter Property="IsVisible" Value="False" />
-                                        </DataTrigger>
-                                    </Image.Triggers>
-                                    <Image.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnStepImageTapped" />
-                                    </Image.GestureRecognizers>
-                                </Image>
-                                <toolkit:MediaElement Source="{Binding MediaUrl}"
-                                                      ShouldShowPlaybackControls="True"
-                                                      ShouldAutoPlay="False"
-                                                      HeightRequest="220"
-                                                      IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Video}" />
+                                    </Label.Triggers>
+                                </Label>
+                                <VerticalStackLayout IsVisible="{Binding IsDetailsExpanded}" Spacing="8">
+                                    <Label Text="{Binding DetailedInstructions}" TextColor="#222222" />
+                                    <Image Source="{Binding MediaUrl}"
+                                           HeightRequest="220"
+                                           Aspect="AspectFit"
+                                           HorizontalOptions="Fill"
+                                           IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image" Binding="{Binding MediaUrl}" Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Image" Binding="{Binding MediaUrl}" Value="">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                        <Image.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnStepImageTapped" />
+                                        </Image.GestureRecognizers>
+                                    </Image>
+                                    <toolkit:MediaElement Source="{Binding MediaUrl}"
+                                                          ShouldShowPlaybackControls="True"
+                                                          ShouldAutoPlay="False"
+                                                          HeightRequest="220"
+                                                          IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Video}" />
+                                </VerticalStackLayout>
                                 <HorizontalStackLayout>
                                     <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}"
                                               Color="#1B4332" CheckedChanged="OnStepChecked" />
@@ -224,8 +244,8 @@
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
             </VerticalStackLayout>
 
             <Border x:Name="FinalReportBlock" Style="{StaticResource CraftCardBorderStyle}"

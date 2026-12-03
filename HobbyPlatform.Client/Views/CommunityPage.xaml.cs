@@ -2,6 +2,7 @@ using HobbyPlatform.Client.Services;
 using HobbyPlatform.Client.Helpers;
 using HobbyPlatform.Shared.Dtos.Community;
 using HobbyPlatform.Shared.Entities;
+using System.Collections.ObjectModel;
 
 namespace HobbyPlatform.Client.Views;
 
@@ -9,6 +10,7 @@ public partial class CommunityPage : ContentPage
 {
     private readonly AuthService _auth;
     private readonly HobbyApiService _api;
+    private readonly ObservableCollection<CommunityPostDto> _posts = [];
     private string? _mediaUrl;
     private string _mediaType = "Image";
     private Guid? _editingPostId;
@@ -18,6 +20,7 @@ public partial class CommunityPage : ContentPage
         InitializeComponent();
         _auth = ServiceHelper.Get<AuthService>();
         _api = ServiceHelper.Get<HobbyApiService>();
+        PostsCollectionView.ItemsSource = _posts;
     }
 
     protected override async void OnAppearing()
@@ -31,7 +34,10 @@ public partial class CommunityPage : ContentPage
     private async Task LoadPostsAsync()
     {
         var userId = _auth.CurrentUserId ?? Guid.Empty;
-        PostsCollectionView.ItemsSource = await _api.GetCommunityPostsAsync(userId);
+        var posts = await _api.GetCommunityPostsAsync(userId);
+        _posts.Clear();
+        foreach (var post in posts)
+            _posts.Add(post);
     }
 
     private void OnShareClicked(object? sender, EventArgs e)
@@ -102,9 +108,10 @@ public partial class CommunityPage : ContentPage
             string.IsNullOrWhiteSpace(_mediaUrl))
             return;
 
-        if (_editingPostId.HasValue)
+        var isEditing = _editingPostId.HasValue;
+        if (isEditing)
         {
-            await _api.UpdateCommunityPostAsync(_editingPostId.Value, new UpdateProjectDto
+            var updated = await _api.UpdateCommunityPostAsync(_editingPostId!.Value, new UpdateProjectDto
             {
                 UserId = userId.Value,
                 Title = PostTitleEntry.Text,
@@ -112,17 +119,28 @@ public partial class CommunityPage : ContentPage
                 MediaUrl = _mediaUrl,
                 MediaType = _mediaType
             });
+            if (!updated)
+            {
+                MediaStatusLabel.Text = "Не вдалося оновити допис.";
+                return;
+            }
         }
         else
         {
-        await _api.CreateCommunityPostAsync(new CreateProjectDto
-        {
-            UserId = userId.Value,
-            Title = PostTitleEntry.Text,
-            Description = PostDescriptionEditor.Text ?? string.Empty,
-            MediaUrl = _mediaUrl,
-            MediaType = _mediaType
-        });
+            var post = await _api.CreateCommunityPostAsync(new CreateProjectDto
+            {
+                UserId = userId.Value,
+                Title = PostTitleEntry.Text,
+                Description = PostDescriptionEditor.Text ?? string.Empty,
+                MediaUrl = _mediaUrl,
+                MediaType = _mediaType
+            });
+            if (post is null)
+            {
+                MediaStatusLabel.Text = "Не вдалося опублікувати допис.";
+                return;
+            }
+            _posts.Insert(0, post);
         }
         PostTitleEntry.Text = string.Empty;
         PostDescriptionEditor.Text = string.Empty;
@@ -130,7 +148,8 @@ public partial class CommunityPage : ContentPage
         MediaStatusLabel.Text = "Медіафайл не обрано";
         CreatePostCard.IsVisible = false;
         _editingPostId = null;
-        await LoadPostsAsync();
+        if (isEditing)
+            await LoadPostsAsync();
     }
 
     private async void OnLikeClicked(object? sender, EventArgs e)
@@ -150,8 +169,19 @@ public partial class CommunityPage : ContentPage
 
     private async void OnAuthorTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is TapGestureRecognizer { CommandParameter: Guid userId } && userId != Guid.Empty)
-            await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={userId}");
+        if (sender is not TapGestureRecognizer { CommandParameter: Guid userId })
+            return;
+        if (userId == Guid.Empty)
+        {
+            await ActionModal.ShowAsync(
+                "Профіль автора недоступний",
+                "Не вдалося визначити автора цієї публікації.",
+                "Зрозуміло",
+                string.Empty,
+                Color.FromArgb("#C86D51"));
+            return;
+        }
+        await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={userId}");
     }
 
     private async void OnCommentClicked(object? sender, EventArgs e)

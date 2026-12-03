@@ -8,6 +8,8 @@ namespace HobbyPlatform.Shared.Entities;
 public class TaskEntity : INotifyPropertyChanged
 {
     private bool _isCompleted;
+    private bool _canViewDetails;
+    private bool _isDetailsExpanded;
 
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid HobbyId { get; set; }
@@ -28,6 +30,34 @@ public class TaskEntity : INotifyPropertyChanged
             if (_isCompleted == value)
                 return;
             _isCompleted = value;
+            OnPropertyChanged();
+        }
+    }
+
+    [NotMapped]
+    [JsonIgnore]
+    public bool CanViewDetails
+    {
+        get => _canViewDetails;
+        set
+        {
+            if (_canViewDetails == value)
+                return;
+            _canViewDetails = value;
+            OnPropertyChanged();
+        }
+    }
+
+    [NotMapped]
+    [JsonIgnore]
+    public bool IsDetailsExpanded
+    {
+        get => _isDetailsExpanded;
+        set
+        {
+            if (_isDetailsExpanded == value)
+                return;
+            _isDetailsExpanded = value;
             OnPropertyChanged();
         }
     }

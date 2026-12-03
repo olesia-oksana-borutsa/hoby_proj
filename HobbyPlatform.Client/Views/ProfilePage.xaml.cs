@@ -229,7 +229,7 @@ public partial class ProfilePage : ContentPage
             return;
 
         var created = await _api.GetCreatedHobbiesAsync(userId.Value);
-        CreatedCoursesCollectionView.ItemsSource = created.Where(h => !h.IsWorkshop).ToList();
+        CreatedCoursesCollectionView.ItemsSource = created.Where(h => h.IsCourse).ToList();
         WorkshopCoursesCollectionView.ItemsSource = created.Where(h => h.IsWorkshop).ToList();
         var subscribed = await _api.GetSubscribedHobbiesAsync(userId.Value);
         SubscribedCoursesCollectionView.ItemsSource = subscribed;

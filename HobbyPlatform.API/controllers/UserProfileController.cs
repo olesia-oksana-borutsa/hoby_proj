@@ -91,32 +91,58 @@ public class UserProfileController : ControllerBase
     }
 
     [HttpGet("{userId:guid}/public")]
-    public async Task<ActionResult<UserPublicProfileDto>> GetPublicProfile(Guid userId)
+    public async Task<ActionResult<UserPublicProfileDto>> GetPublicProfile(
+        Guid userId,
+        [FromQuery] Guid currentUserId = default)
     {
-        var user = await _context.Users.FindAsync(userId);
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(profile => profile.Id == userId);
         if (user == null)
             return NotFound(new { message = "Профіль не знайдено" });
 
         var hobbies = await _context.Hobbies
+            .AsNoTracking()
             .Where(hobby => hobby.AuthorId == userId)
             .OrderByDescending(hobby => hobby.Id)
             .ToListAsync();
         var projects = await _context.UserProjects
+            .AsNoTracking()
             .Where(project => project.UserId == userId)
             .OrderByDescending(project => project.CreatedAt)
             .ToListAsync();
         var projectIds = projects.Select(project => project.Id).ToList();
-        var comments = await _context.ProjectComments
-            .Where(comment => projectIds.Contains(comment.ProjectId))
-            .OrderBy(comment => comment.CreatedAt)
-            .ToListAsync();
-        var likes = await _context.ProjectLikes
-            .Where(like => projectIds.Contains(like.ProjectId))
-            .ToListAsync();
+        List<ProjectCommentEntity> comments = [];
+        List<ProjectLikeEntity> likes = [];
+        if (projectIds.Count > 0)
+        {
+            comments = await _context.ProjectComments
+                .AsNoTracking()
+                .Where(comment => projectIds.Contains(comment.ProjectId))
+                .OrderBy(comment => comment.CreatedAt)
+                .ToListAsync();
+            likes = await _context.ProjectLikes
+                .AsNoTracking()
+                .Where(like => projectIds.Contains(like.ProjectId))
+                .ToListAsync();
+        }
         var commenterIds = comments.Select(comment => comment.UserId).Distinct().ToList();
-        var commentAuthors = await _context.Users
-            .Where(author => commenterIds.Contains(author.Id))
-            .ToDictionaryAsync(author => author.Id);
+        var commentAuthors = commenterIds.Count == 0
+            ? new Dictionary<Guid, UserEntity>()
+            : await _context.Users
+                .AsNoTracking()
+                .Where(author => commenterIds.Contains(author.Id))
+                .ToDictionaryAsync(author => author.Id);
+
+        var followersCount = await _context.UserFollows
+            .AsNoTracking()
+            .CountAsync(follow => follow.FollowedUserId == userId);
+        var isFollowedByCurrentUser = currentUserId != Guid.Empty &&
+            currentUserId != userId &&
+            await _context.UserFollows.AsNoTracking()
+                .AnyAsync(follow =>
+                    follow.FollowerId == currentUserId &&
+                    follow.FollowedUserId == userId);
 
         var posts = projects.Select(project => new CommunityPostDto
         {
@@ -125,7 +151,7 @@ public class UserProfileController : ControllerBase
             HobbyId = project.HobbyId,
             Title = project.Title,
             Description = project.Description,
-            MediaUrl = project.MediaUrl,
+            MediaUrl = GetHttpMediaUrl(project.MediaUrl),
             MediaType = project.MediaType,
             CreatedAt = project.CreatedAt,
             AuthorName = user.FullName,
@@ -156,13 +182,156 @@ public class UserProfileController : ControllerBase
             FullName = user.FullName,
             AvatarUrl = user.AvatarUrl,
             Bio = user.Bio,
+            Occupation = user.Occupation,
             Level = user.Level,
             TotalXp = user.TotalXp,
-            CreatedCourses = hobbies.Where(hobby => hobby.IsCourse && !hobby.IsWorkshop).ToList(),
+            FollowersCount = followersCount,
+            IsFollowedByCurrentUser = isFollowedByCurrentUser,
+            CreatedCourses = hobbies.Where(hobby => hobby.IsCourse).ToList(),
             Workshops = hobbies.Where(hobby => hobby.IsWorkshop).ToList(),
             Posts = posts
         });
     }
+
+    [HttpPost("{userId:guid}/follow")]
+    public async Task<ActionResult<UserFollowStatusDto>> FollowUser(
+        Guid userId,
+        [FromQuery] Guid currentUserId)
+    {
+        if (currentUserId == Guid.Empty || currentUserId == userId)
+            return BadRequest(new { message = "Не вдалося створити підписку на автора" });
+        if (!await _context.Users.AsNoTracking().AnyAsync(user => user.Id == userId) ||
+            !await _context.Users.AsNoTracking().AnyAsync(user => user.Id == currentUserId))
+            return NotFound(new { message = "Користувача не знайдено" });
+
+        var existing = await _context.UserFollows.FirstOrDefaultAsync(follow =>
+            follow.FollowerId == currentUserId && follow.FollowedUserId == userId);
+        if (existing is null)
+        {
+            _context.UserFollows.Add(new UserFollowEntity
+            {
+                FollowerId = currentUserId,
+                FollowedUserId = userId
+            });
+            await _context.SaveChangesAsync();
+        }
+
+        return Ok(await GetFollowStatusAsync(userId, currentUserId));
+    }
+
+    [HttpDelete("{userId:guid}/follow")]
+    public async Task<ActionResult<UserFollowStatusDto>> UnfollowUser(
+        Guid userId,
+        [FromQuery] Guid currentUserId)
+    {
+        var follow = await _context.UserFollows.FirstOrDefaultAsync(item =>
+            item.FollowerId == currentUserId && item.FollowedUserId == userId);
+        if (follow is not null)
+        {
+            _context.UserFollows.Remove(follow);
+            await _context.SaveChangesAsync();
+        }
+
+        return Ok(await GetFollowStatusAsync(userId, currentUserId));
+    }
+
+    [HttpGet("{userId:guid}/messages")]
+    public async Task<ActionResult<List<DirectMessageDto>>> GetDirectMessages(
+        Guid userId,
+        [FromQuery] Guid currentUserId)
+    {
+        if (currentUserId == Guid.Empty || currentUserId == userId)
+            return BadRequest(new { message = "Некоректний учасник діалогу" });
+
+        var userNames = await _context.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId || user.Id == currentUserId)
+            .ToDictionaryAsync(user => user.Id, user => user.FullName);
+        if (userNames.Count != 2)
+            return NotFound(new { message = "Користувача не знайдено" });
+
+        var messages = await _context.DirectMessages
+            .AsNoTracking()
+            .Where(message =>
+                (message.SenderId == currentUserId && message.ReceiverId == userId) ||
+                (message.SenderId == userId && message.ReceiverId == currentUserId))
+            .OrderByDescending(message => message.CreatedAt)
+            .Take(100)
+            .ToListAsync();
+
+        return Ok(messages
+            .OrderBy(message => message.CreatedAt)
+            .Select(message => ToDirectMessageDto(message, currentUserId, userNames[message.SenderId]))
+            .ToList());
+    }
+
+    [HttpPost("{userId:guid}/messages")]
+    public async Task<ActionResult<DirectMessageDto>> SendDirectMessage(
+        Guid userId,
+        [FromQuery] Guid currentUserId,
+        [FromBody] SendDirectMessageDto dto)
+    {
+        var text = dto.Text?.Trim() ?? string.Empty;
+        if (currentUserId == Guid.Empty || dto.SenderId != currentUserId ||
+            currentUserId == userId)
+            return BadRequest(new { message = "Некоректний відправник повідомлення" });
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000)
+            return BadRequest(new { message = "Повідомлення має містити від 1 до 4000 символів" });
+
+        var users = await _context.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId || user.Id == currentUserId)
+            .ToDictionaryAsync(user => user.Id, user => user.FullName);
+        if (users.Count != 2)
+            return NotFound(new { message = "Користувача не знайдено" });
+
+        var message = new DirectMessageEntity
+        {
+            SenderId = currentUserId,
+            ReceiverId = userId,
+            Text = text
+        };
+        _context.DirectMessages.Add(message);
+        await _context.SaveChangesAsync();
+
+        return Ok(ToDirectMessageDto(message, currentUserId, users[currentUserId]));
+    }
+
+    private async Task<UserFollowStatusDto> GetFollowStatusAsync(Guid userId, Guid currentUserId) =>
+        new()
+        {
+            FollowersCount = await _context.UserFollows
+                .AsNoTracking()
+                .CountAsync(follow => follow.FollowedUserId == userId),
+            IsFollowedByCurrentUser = currentUserId != Guid.Empty &&
+                currentUserId != userId &&
+                await _context.UserFollows.AsNoTracking()
+                    .AnyAsync(follow =>
+                        follow.FollowerId == currentUserId &&
+                        follow.FollowedUserId == userId)
+        };
+
+    private static DirectMessageDto ToDirectMessageDto(
+        DirectMessageEntity message,
+        Guid currentUserId,
+        string senderName) =>
+        new()
+        {
+            Id = message.Id,
+            SenderId = message.SenderId,
+            ReceiverId = message.ReceiverId,
+            SenderName = senderName,
+            Text = message.Text,
+            CreatedAt = message.CreatedAt,
+            IsSentByCurrentUser = message.SenderId == currentUserId
+        };
+
+    private static string GetHttpMediaUrl(string? mediaUrl) =>
+        Uri.TryCreate(mediaUrl, UriKind.Absolute, out var uri) &&
+        (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            ? uri.ToString()
+            : string.Empty;
 
     private static string? EmptyToNull(string? value)
     {

@@ -3,8 +3,10 @@ using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 
 namespace HobbyPlatform.API.Controllers;
@@ -83,14 +85,27 @@ public class HobbiesController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<HobbyEntity>> CreateHobby(CreateOrUpdateHobbyDto dto)
     {
-        if (dto.AuthorId == Guid.Empty)
+        var authorId = dto.AuthorId;
+        var authorIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            if (!Guid.TryParse(authorIdClaim, out authorId) || authorId == Guid.Empty)
+                return Unauthorized(new { message = "Не вдалося визначити автора курсу" });
+        }
+        else if (!string.IsNullOrWhiteSpace(authorIdClaim) &&
+                 (!Guid.TryParse(authorIdClaim, out authorId) || authorId == Guid.Empty))
+        {
+            return BadRequest(new { message = "AuthorId є некоректним" });
+        }
+
+        if (authorId == Guid.Empty)
             return BadRequest(new { message = "AuthorId є обов'язковим" });
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest(new { message = "Назва є обов'язковою" });
         var xpValidationError = ValidateTaskXp(dto.Tasks);
         if (xpValidationError is not null)
             return BadRequest(new { message = xpValidationError });
-        if (await _context.Users.FindAsync(dto.AuthorId) == null)
+        if (await _context.Users.FindAsync(authorId) == null)
             return BadRequest(new { message = "Автора не знайдено" });
 
         (double? Latitude, double? Longitude) coordinates;
@@ -111,7 +126,7 @@ public class HobbiesController : ControllerBase
 
         var hobby = new HobbyEntity
         {
-            AuthorId = dto.AuthorId,
+            AuthorId = authorId,
             Title = dto.Title.Trim(),
             Description = dto.Description?.Trim() ?? string.Empty,
             Category = dto.Category?.Trim() ?? string.Empty,
@@ -187,34 +202,60 @@ public class HobbiesController : ControllerBase
         hobby.Latitude = coordinates.Latitude;
         hobby.Longitude = coordinates.Longitude;
 
-        await _context.Tasks
-            .Where(t => t.HobbyId == id)
-            .ExecuteDeleteAsync();
-        hobby.Tasks = new List<TaskEntity>();
+        _context.Tasks.RemoveRange(hobby.Tasks);
+        hobby.Tasks.Clear();
         AddTasks(hobby, dto.Tasks ?? []);
+        foreach (var task in hobby.Tasks)
+            _context.Tasks.Add(task);
         await _context.SaveChangesAsync();
         return Ok(hobby);
     }
 
     [HttpPost("{id:guid}/subscribe")]
-    public async Task<IActionResult> Subscribe(Guid id, [FromQuery] Guid userId)
+    public async Task<IActionResult> Subscribe(
+        Guid id,
+        [FromQuery] Guid userId,
+        [FromQuery] string? promoCode = null)
     {
-        if (!await _context.Hobbies.AnyAsync(h => h.Id == id))
+        var hobby = await _context.Hobbies.FirstOrDefaultAsync(h => h.Id == id);
+        if (hobby is null)
             return NotFound(new { message = "Хобі не знайдено" });
         if (!await _context.Users.AnyAsync(u => u.Id == userId))
             return BadRequest(new { message = "Користувача не знайдено" });
 
+        if (!string.IsNullOrWhiteSpace(promoCode) && hobby.EstimatedMonthlyCost <= 0)
+            return BadRequest(new { message = "Для безкоштовного курсу промокод не потрібен" });
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var existing = await _context.HobbySubscriptions
             .FirstOrDefaultAsync(s => s.HobbyId == id && s.UserId == userId);
         if (existing != null)
             return Ok(new { subscribed = true });
+
+        UserPromoCodeEntity? promo = null;
+        if (!string.IsNullOrWhiteSpace(promoCode))
+        {
+            var normalizedCode = promoCode.Trim().ToUpperInvariant();
+            var now = DateTime.UtcNow;
+            promo = await _context.UserPromoCodes.FirstOrDefaultAsync(p =>
+                p.UserId == userId &&
+                p.Code == normalizedCode &&
+                !p.IsUsed &&
+                (p.ExpiresAt == null || p.ExpiresAt > now));
+            if (promo is null)
+                return BadRequest(new { message = "Промокод недійсний або вже використаний" });
+        }
 
         _context.HobbySubscriptions.Add(new UserHobbySubscriptionEntity
         {
             HobbyId = id,
             UserId = userId
         });
+        if (promo is not null)
+            promo.IsUsed = true;
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return Ok(new { subscribed = true });
     }
 
@@ -222,13 +263,16 @@ public class HobbiesController : ControllerBase
     public async Task<ActionResult<HobbyDetailsDto>> GetHobbyDetails(Guid id, [FromQuery] Guid userId)
     {
         var hobby = await _context.Hobbies
-            .Include(h => h.Tasks.OrderBy(t => t.OrderIndex))
+            .Include(h => h.Tasks)
             .FirstOrDefaultAsync(h => h.Id == id);
         if (hobby == null)
             return NotFound(new { message = "Хобі не знайдено" });
 
-        var canViewFullSteps = hobby.AuthorId == userId ||
+        hobby.Tasks = hobby.Tasks.OrderBy(task => task.OrderIndex).ToList();
+        var isAuthor = userId != Guid.Empty && hobby.AuthorId == userId;
+        var isSubscribed = userId != Guid.Empty &&
             await _context.HobbySubscriptions.AnyAsync(s => s.HobbyId == id && s.UserId == userId);
+        var canViewFullSteps = isAuthor || isSubscribed;
         var totalTaskCount = hobby.Tasks.Count;
         List<Guid> completedTaskIds = [];
         if (userId != Guid.Empty)
@@ -249,16 +293,12 @@ public class HobbiesController : ControllerBase
 
         if (!canViewFullSteps)
         {
-            hobby.Tasks = hobby.Tasks
-                .Take(2)
-                .Select(task =>
-                {
+            foreach (var task in hobby.Tasks)
+            {
                 task.DetailedInstructions = null;
                 task.MediaUrl = null;
                 task.MediaType = null;
-                    return task;
-                })
-                .ToList();
+            }
         }
 
         var author = await _context.Users.FindAsync(hobby.AuthorId);
@@ -277,7 +317,8 @@ public class HobbiesController : ControllerBase
             Longitude = hobby.Longitude,
             AuthorName = author?.FullName,
             AverageRating = averageRating,
-            IsSubscribed = canViewFullSteps,
+            IsSubscribed = isSubscribed,
+            CanViewFullSteps = canViewFullSteps,
             IsFavorite = userId != Guid.Empty &&
                 await _context.FavoriteHobbies.AnyAsync(f => f.HobbyId == id && f.UserId == userId),
             CompletedTaskCount = completedTaskCount,

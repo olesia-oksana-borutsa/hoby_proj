@@ -14,6 +14,9 @@ public partial class CourseEditorPage : ContentPage
     private bool _isEditing;
     private bool _isLoading;
     private bool _isApplyingAddressSuggestion;
+    private bool _loadedIsCourse;
+    private bool _loadedIsWorkshop;
+    private string? _loadedTypeSelection;
     private string? _coverUrl;
     private string? _stepMediaUrl;
     private string? _stepMediaType;
@@ -73,6 +76,9 @@ public partial class CourseEditorPage : ContentPage
         CostEntry.Text = hobby.EstimatedMonthlyCost.ToString();
         DiscountEntry.Text = hobby.DiscountPercent.ToString();
         TypePicker.SelectedItem = hobby.IsWorkshop ? "Майстер-клас" : "Курс";
+        _loadedIsCourse = hobby.IsCourse;
+        _loadedIsWorkshop = hobby.IsWorkshop;
+        _loadedTypeSelection = TypePicker.SelectedItem?.ToString();
         if (hobby.StartDate.HasValue)
         {
             StartModePicker.SelectedIndex = 1;
@@ -306,7 +312,7 @@ public partial class CourseEditorPage : ContentPage
         var xpValidationMessage = GetXpValidationMessage();
         if (xpValidationMessage is not null)
         {
-            await XpValidationModal.ShowAsync(
+            await EditorModal.ShowAsync(
                 "Перевірте бали за курс",
                 xpValidationMessage,
                 "Зрозуміло",
@@ -324,6 +330,8 @@ public partial class CourseEditorPage : ContentPage
         decimal.TryParse(CostEntry.Text, out var cost);
         int.TryParse(DiscountEntry.Text, out var discount);
         discount = Math.Clamp(discount, 0, 90);
+        var selectedType = TypePicker.SelectedItem?.ToString();
+        var preserveLoadedType = _isEditing && selectedType == _loadedTypeSelection;
         DateTime? startDate = null;
         if (StartModePicker.SelectedIndex == 1)
         {
@@ -344,8 +352,12 @@ public partial class CourseEditorPage : ContentPage
             Format = FormatPicker.SelectedItem?.ToString() ?? "Онлайн",
             EstimatedMonthlyCost = cost,
             CoverImageUrl = _coverUrl,
-            IsCourse = true,
-            IsWorkshop = TypePicker.SelectedItem?.ToString() == "Майстер-клас",
+            IsCourse = preserveLoadedType
+                ? _loadedIsCourse
+                : selectedType != "Майстер-клас",
+            IsWorkshop = preserveLoadedType
+                ? _loadedIsWorkshop
+                : selectedType == "Майстер-клас",
             IsOffline = IsOfflineSwitch.IsToggled,
             LocationAddress = IsOfflineSwitch.IsToggled
                 ? LocationAddressEntry.Text?.Trim()
@@ -354,18 +366,39 @@ public partial class CourseEditorPage : ContentPage
             Longitude = IsOfflineSwitch.IsToggled ? _longitude : null,
             StartDate = startDate,
             DiscountPercent = discount,
-            Tasks = _steps
+            Tasks = _steps.Select((task, index) => new HobbyTaskDto
+            {
+                Id = task.Id,
+                Title = task.Title,
+                Description = task.Description,
+                DetailedInstructions = task.DetailedInstructions,
+                MediaUrl = task.MediaUrl,
+                MediaType = task.MediaType,
+                OrderIndex = index + 1,
+                XpReward = task.XpReward
+            }).ToList()
         };
 
         SaveButton.IsEnabled = false;
-        var result = _isEditing
-            ? await _api.UpdateHobbyAsync(_hobbyId, dto)
-            : await _api.CreateHobbyAsync(dto);
-        SaveButton.IsEnabled = true;
-        if (result.Hobby is not null)
-            await Shell.Current.GoToAsync("..");
-        else if (!string.IsNullOrWhiteSpace(result.Error))
-            await DisplayAlertAsync("Не вдалося зберегти курс", result.Error, "OK");
+        try
+        {
+            var result = _isEditing
+                ? await _api.UpdateHobbyAsync(_hobbyId, dto)
+                : await _api.CreateHobbyAsync(dto);
+            if (result.Hobby is not null)
+                await Shell.Current.GoToAsync("..");
+            else if (!string.IsNullOrWhiteSpace(result.Error))
+                await EditorModal.ShowAsync(
+                    "Не вдалося зберегти курс",
+                    result.Error,
+                    "Зрозуміло",
+                    string.Empty,
+                    Color.FromArgb("#C86D51"));
+        }
+        finally
+        {
+            SaveButton.IsEnabled = true;
+        }
     }
 
     private void OnTaskXpChanged(object? sender, TextChangedEventArgs e)

@@ -17,14 +17,14 @@
         <controls:NavigationHeader Grid.Row="0" />
         <Grid Grid.Row="1">
             <controls:DecorativeSidePattern ZIndex="-1" />
-            <ScrollView>
+            <ScrollView x:Name="ProfileContent" IsVisible="False">
                 <VerticalStackLayout MaximumWidthRequest="1140" HorizontalOptions="Center"
                                      Padding="20" Spacing="22">
                     <Border Style="{StaticResource CraftCardBorderStyle}" Padding="22"
                             StrokeThickness="0" StrokeShape="RoundRectangle 18"
                             BackgroundColor="#FFFFFF">
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
-                            <Grid ColumnDefinitions="96,*" ColumnSpacing="18">
+                        <VerticalStackLayout Spacing="16">
+                            <HorizontalStackLayout Spacing="18">
                                 <Border WidthRequest="96" HeightRequest="96" Stroke="#1B4332"
                                         StrokeThickness="1" StrokeShape="RoundRectangle 48"
                                         BackgroundColor="#1B4332" VerticalOptions="Start">
@@ -35,16 +35,17 @@
                                         <Image x:Name="AvatarImage" Aspect="AspectFill" />
                                     </Grid>
                                 </Border>
-                                <VerticalStackLayout Grid.Column="1" Spacing="7">
+                                <VerticalStackLayout Spacing="7" HorizontalOptions="Fill">
                                     <Label x:Name="FullNameLabel" FontSize="23" FontAttributes="Bold"
                                            TextColor="#222222" />
+                                    <Label x:Name="OccupationLabel" TextColor="#8A8175" />
                                     <Label Text="Публічний профіль" FontSize="13"
                                            TextColor="#7A7A7A" />
                                     <Label x:Name="BioLabel" TextColor="#222222"
                                            LineBreakMode="WordWrap" />
                                 </VerticalStackLayout>
-                            </Grid>
-                            <Border Grid.Column="1" Padding="18" StrokeThickness="0"
+                            </HorizontalStackLayout>
+                            <Border Padding="18" StrokeThickness="0"
                                     StrokeShape="RoundRectangle 14" BackgroundColor="#FAF8F5">
                                 <VerticalStackLayout Spacing="10">
                                     <Border HorizontalOptions="Start" BackgroundColor="#1B4332"
@@ -58,7 +59,69 @@
                                            FontAttributes="Bold" />
                                 </VerticalStackLayout>
                             </Border>
-                        </Grid>
+                            <VerticalStackLayout Spacing="12">
+                                <HorizontalStackLayout Spacing="18">
+                                    <Label x:Name="FollowersCountLabel" TextColor="#222222"
+                                           FontAttributes="Bold" />
+                                    <Label x:Name="CoursesCountLabel" TextColor="#222222"
+                                           FontAttributes="Bold" />
+                                </HorizontalStackLayout>
+                                <Button x:Name="FollowButton" Text="Підписатися на автора"
+                                        Clicked="OnFollowClicked" BackgroundColor="#1B4332"
+                                        TextColor="#FFFFFF" CornerRadius="12" />
+                                <Button x:Name="MessageButton" Text="Написати автору"
+                                        Clicked="OnMessageClicked" BackgroundColor="#C86D51"
+                                        TextColor="#FFFFFF" CornerRadius="12" />
+                                <Label x:Name="ActionStatusLabel" IsVisible="False"
+                                       TextColor="#C86D51" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border x:Name="ChatPanel" IsVisible="False"
+                            Style="{StaticResource CraftCardBorderStyle}" Padding="16"
+                            StrokeThickness="1" Stroke="#E4DDD2"
+                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                        <VerticalStackLayout Spacing="10">
+                            <HorizontalStackLayout Spacing="12">
+                                <Label Text="Діалог з автором" FontSize="18"
+                                       FontAttributes="Bold" TextColor="#1B4332"
+                                       VerticalOptions="Center" />
+                                <Button Text="Закрити" Clicked="OnCloseChatClicked"
+                                        BackgroundColor="#FAF8F5" TextColor="#1B4332" CornerRadius="10" />
+                            </HorizontalStackLayout>
+                            <VerticalStackLayout x:Name="MessagesLayout" Spacing="8">
+                                <BindableLayout.EmptyView>
+                                    <Label Text="Почніть діалог з автором"
+                                           TextColor="#8A8175" />
+                                </BindableLayout.EmptyView>
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10" Stroke="#E4DDD2" StrokeThickness="1"
+                                                StrokeShape="RoundRectangle 12"
+                                                BackgroundColor="#FAF8F5">
+                                            <VerticalStackLayout Spacing="3">
+                                                <Label Text="{Binding SenderName}" FontSize="12"
+                                                       FontAttributes="Bold" TextColor="#1B4332" />
+                                                <Label Text="{Binding Text}" TextColor="#222222" />
+                                                <Label Text="{Binding CreatedAt, StringFormat='{0:dd.MM.yyyy HH:mm}'}"
+                                                       FontSize="10" TextColor="#8A8175" />
+                                            </VerticalStackLayout>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="8">
+                                <Entry x:Name="MessageEntry" Placeholder="Ваше повідомлення"
+                                       BackgroundColor="#FAF8F5" TextColor="#222222"
+                                       PlaceholderColor="#8A8175" />
+                                <Button Text="Надіслати" Clicked="OnSendMessageClicked"
+                                        BackgroundColor="#1B4332" TextColor="#FFFFFF"
+                                        CornerRadius="10" />
+                            </VerticalStackLayout>
+                            <Label x:Name="ChatStatusLabel" IsVisible="False"
+                                   TextColor="#C86D51" />
+                        </VerticalStackLayout>
                     </Border>
 
                     <VerticalStackLayout Spacing="12">
@@ -74,6 +137,10 @@
                                     <Border WidthRequest="300" Margin="0,0,14,14" Padding="0"
                                             StrokeThickness="0" StrokeShape="RoundRectangle 14"
                                             BackgroundColor="#FFFFFF" Style="{StaticResource CraftCardBorderStyle}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnHobbyTapped"
+                                                                  CommandParameter="{Binding Id}" />
+                                        </Border.GestureRecognizers>
                                         <VerticalStackLayout Spacing="0">
                                             <Image Source="{Binding CoverImageUrl}" HeightRequest="180"
                                                    Aspect="AspectFill" />
@@ -105,6 +172,10 @@
                                     <Border WidthRequest="300" Margin="0,0,14,14" Padding="0"
                                             StrokeThickness="0" StrokeShape="RoundRectangle 14"
                                             BackgroundColor="#FFFFFF" Style="{StaticResource CraftCardBorderStyle}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnHobbyTapped"
+                                                                  CommandParameter="{Binding Id}" />
+                                        </Border.GestureRecognizers>
                                         <VerticalStackLayout Spacing="0">
                                             <Image Source="{Binding CoverImageUrl}" HeightRequest="180"
                                                    Aspect="AspectFill" />
@@ -164,6 +235,16 @@
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </ScrollView>
+            <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center"
+                                 Spacing="10">
+                <ActivityIndicator x:Name="ProfileLoadingIndicator" IsRunning="True"
+                                   Color="#1B4332" />
+                <Label x:Name="ProfileLoadingLabel" Text="Завантажуємо профіль…"
+                       TextColor="#7A7A7A" />
+                <Label x:Name="ProfileStatusLabel" IsVisible="False"
+                       TextColor="#C86D51" HorizontalTextAlignment="Center"
+                       MaximumWidthRequest="360" />
+            </VerticalStackLayout>
         </Grid>
     </Grid>
 </ContentPage>

@@ -182,6 +182,6 @@
                     BackgroundColor="#1B4332" TextColor="White" HeightRequest="52" />
         </VerticalStackLayout>
     </ScrollView>
-        <controls:ConfirmationModal x:Name="XpValidationModal" />
+        <controls:ConfirmationModal x:Name="EditorModal" />
     </Grid>
 </ContentPage>

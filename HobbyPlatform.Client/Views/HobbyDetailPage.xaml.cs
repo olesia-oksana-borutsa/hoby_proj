@@ -2,6 +2,7 @@ using HobbyPlatform.Client.Services;
 using HobbyPlatform.Shared.Entities;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Client.Helpers;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -21,6 +22,7 @@ public partial class HobbyDetailPage : ContentPage
     private string? _finalMediaType;
     private int _promoDiscount;
     private decimal _basePrice;
+    private string? _appliedPromoCode;
     private List<HobbyCommentEntity> _rootComments = [];
     private List<HobbyLocationDto> _locations = [];
     private HobbyCommentEntity? _replyToComment;
@@ -50,8 +52,17 @@ public partial class HobbyDetailPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await AnimationHelper.AnimatePageEntryAsync(PageContent);
-        AnimationHelper.AttachPressAnimations(PageContent);
+        try
+        {
+            await AnimationHelper.AnimatePageEntryAsync(PageContent);
+            AnimationHelper.AttachPressAnimations(PageContent);
+        }
+        catch (Exception ex)
+        {
+            App.LogClientException($"HobbyDetailPage.OnAppearing ({_hobbyId})", ex);
+            Debug.WriteLine($"Failed to animate hobby details page: {ex}");
+            await ShowPageWarningAsync("Помилка сторінки курсу", ex.Message);
+        }
     }
 
     private async Task LoadAsync()
@@ -76,20 +87,44 @@ public partial class HobbyDetailPage : ContentPage
                 "Не вдалося завантажити курс",
                 $"Сервер повернув некоректні дані: {ex.Message}");
         }
+        catch (Exception ex)
+        {
+            App.LogClientException($"HobbyDetailPage.LoadAsync ({_hobbyId})", ex);
+            Debug.WriteLine($"Failed to load hobby details for {_hobbyId}: {ex}");
+            await ShowPageWarningAsync(
+                "Не вдалося завантажити курс",
+                "Сталася неочікувана помилка під час завантаження курсу.");
+        }
     }
 
     private async Task LoadHobbyDetailsCoreAsync()
     {
         var userId = _auth.CurrentUserId ?? Guid.Empty;
         var details = await _api.GetHobbyDetailsAsync(_hobbyId, userId);
-        if (details is null)
+        if (details?.Hobby is null)
+        {
+            await ShowPageWarningAsync(
+                "Не вдалося завантажити курс",
+                "Сервер не повернув дані курсу.");
             return;
+        }
         _hobby = details.Hobby;
+        _hobby.Tasks ??= new List<TaskEntity>();
+        _hobby.Tasks = _hobby.Tasks.OrderBy(task => task.OrderIndex).ToList();
         await LoadLocationsAsync();
         _isSubscribed = details.IsSubscribed;
+        var canViewFullSteps = details.CanViewFullSteps || details.IsSubscribed ||
+            (_auth.CurrentUserId is Guid currentUserId &&
+             currentUserId != Guid.Empty && currentUserId == _hobby.AuthorId);
+        foreach (var task in _hobby.Tasks)
+        {
+            task.CanViewDetails = canViewFullSteps;
+            task.IsDetailsExpanded = false;
+        }
         _totalTaskCount = details.TotalTaskCount;
         UpdateTaskProgress();
         _promoDiscount = 0;
+        _appliedPromoCode = null;
         _basePrice = _hobby.EstimatedMonthlyCost;
         UpdatePrice();
         PromoEntryBlock.IsVisible = _basePrice > 0;
@@ -113,13 +148,8 @@ public partial class HobbyDetailPage : ContentPage
             ? (_hobby.ImageUrl is null ? null : ImageSource.FromUri(new Uri(_hobby.ImageUrl)))
             : ImageSource.FromUri(new Uri(_hobby.CoverImageUrl));
         EditButton.IsVisible = _auth.CurrentUserId == _hobby.AuthorId;
-        StepsCollectionView.ItemsSource = _hobby.Tasks;
-        SubscribeButton.Text = _auth.CurrentUserId == _hobby.AuthorId
-            ? "Ви є автором курсу"
-            : "Зголоситися / Підписатися на курс";
-        SubscribeButton.IsEnabled = _auth.CurrentUserId != _hobby.AuthorId && !_isSubscribed;
-        if (_isSubscribed)
-            SubscribeButton.Text = "Ви підписані на курс";
+        BindableLayout.SetItemsSource(StepsLayout, _hobby.Tasks);
+        UpdateSubscribeButton();
         CourseStepsBlock.IsVisible = true;
         FinalReportBlock.IsVisible = details.IsCompleted && _isSubscribed;
 
@@ -217,9 +247,12 @@ public partial class HobbyDetailPage : ContentPage
         var authorDiscount = Math.Clamp(_hobby.DiscountPercent, 0, 100);
         var firstDiscountPrice = _basePrice * (100 - authorDiscount) / 100m;
         var finalPrice = firstDiscountPrice * (100 - _promoDiscount) / 100m;
-        OldPriceLabel.IsVisible = authorDiscount > 0;
-        OldPriceLabel.Text = $"{_basePrice:F0} грн";
-        PriceLabel.Text = $"{finalPrice:F0} грн";
+        OldPriceLabel.IsVisible = authorDiscount > 0 || _promoDiscount > 0;
+        OldPriceLabel.Text = $"{(_promoDiscount > 0 ? firstDiscountPrice : _basePrice):F0} грн";
+        PriceLabel.Text = _promoDiscount > 0
+            ? $"{finalPrice:F0} грн (-{_promoDiscount}%)"
+            : $"{finalPrice:F0} грн";
+        UpdateSubscribeButton(finalPrice);
     }
 
     private async void OnApplyPromoClicked(object? sender, EventArgs e)
@@ -238,6 +271,10 @@ public partial class HobbyDetailPage : ContentPage
             return;
         }
         var code = PromoCodeEntry.Text?.Trim();
+        _appliedPromoCode = null;
+        _promoDiscount = 0;
+        UpdatePrice();
+        PromoStatusLabel.IsVisible = false;
         if (string.IsNullOrWhiteSpace(code))
         {
             PromoStatusLabel.Text = "Введіть промокод.";
@@ -248,21 +285,40 @@ public partial class HobbyDetailPage : ContentPage
         if (error is not null)
         {
             PromoStatusLabel.Text = error;
+            PromoStatusLabel.TextColor = Color.FromArgb("#C86D51");
             PromoStatusLabel.IsVisible = true;
             return;
         }
-        if (await _api.ApplyPromoCodeAsync(userId.Value, code, _hobbyId))
-        {
-            _promoDiscount = discount;
-            UpdatePrice();
-            PromoStatusLabel.Text = $"Застосовано знижку {_promoDiscount}%";
-            PromoStatusLabel.IsVisible = true;
-        }
+
+        _appliedPromoCode = code;
+        _promoDiscount = discount;
+        UpdatePrice();
+        var priceBeforePromo = _basePrice * (100 - Math.Clamp(_hobby.DiscountPercent, 0, 100)) / 100m;
+        var savedAmount = priceBeforePromo * discount / 100m;
+        PromoStatusLabel.TextColor = Color.FromArgb("#1B4332");
+        PromoStatusLabel.Text =
+            $"✓ Промокод застосовано! Ваша знижка {discount}% (економія {savedAmount:F0} грн)";
+        PromoStatusLabel.IsVisible = true;
+    }
+
+    private void UpdateSubscribeButton(decimal? finalPrice = null)
+    {
+        if (_hobby is null)
+            return;
+
+        var authorDiscount = Math.Clamp(_hobby.DiscountPercent, 0, 100);
+        var discountedPrice = _basePrice * (100 - authorDiscount) / 100m;
+        var currentPrice = discountedPrice * (100 - _promoDiscount) / 100m;
+        if (_auth.CurrentUserId == _hobby.AuthorId)
+            SubscribeButton.Text = "Ви є автором курсу";
+        else if (_isSubscribed)
+            SubscribeButton.Text = "Ви підписані на курс";
+        else if (_basePrice <= 0)
+            SubscribeButton.Text = "Підписатися безкоштовно";
         else
-        {
-            PromoStatusLabel.Text = "Не вдалося застосувати промокод.";
-            PromoStatusLabel.IsVisible = true;
-        }
+            SubscribeButton.Text = $"Підписатися за {(finalPrice ?? currentPrice):F0} грн";
+
+        SubscribeButton.IsEnabled = _auth.CurrentUserId != _hobby.AuthorId && !_isSubscribed;
     }
 
     private async void OnSubscribeClicked(object? sender, EventArgs e)
@@ -300,7 +356,8 @@ public partial class HobbyDetailPage : ContentPage
 
         try
         {
-            var (success, error) = await _api.SubscribeAsync(_hobbyId, userId.Value);
+            var (success, error) = await _api.SubscribeAsync(
+                _hobbyId, userId.Value, _appliedPromoCode);
             if (!success)
             {
                 await ShowPageWarningAsync(
@@ -421,14 +478,41 @@ public partial class HobbyDetailPage : ContentPage
 
     private async void OnAuthorTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is TapGestureRecognizer { CommandParameter: Guid userId } && userId != Guid.Empty)
-            await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={userId}");
+        if (sender is not TapGestureRecognizer { CommandParameter: Guid userId })
+            return;
+        if (userId == Guid.Empty)
+        {
+            await ShowPageWarningAsync("Профіль автора недоступний", "Не вдалося визначити автора.");
+            return;
+        }
+        await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={userId}");
     }
 
     private async void OnCourseAuthorTapped(object? sender, TappedEventArgs e)
     {
-        if (_hobby is not null && _hobby.AuthorId != Guid.Empty)
-            await Shell.Current.GoToAsync($"UserPublicProfilePage?userId={_hobby.AuthorId}");
+        if (_hobby is null)
+            return;
+        var authorId = _hobby.AuthorId;
+        if (authorId == Guid.Empty)
+        {
+            await ShowPageWarningAsync("Профіль автора недоступний", "Не вдалося визначити автора.");
+            return;
+        }
+
+        try
+        {
+            await Shell.Current.GoToAsync(
+                nameof(UserPublicProfilePage),
+                new Dictionary<string, object> { ["userId"] = authorId.ToString() });
+        }
+        catch (Exception ex)
+        {
+            App.LogClientException($"HobbyDetailPage.NavigateToAuthor ({authorId})", ex);
+            Debug.WriteLine($"Failed to navigate to author profile {authorId}: {ex}");
+            await ShowPageWarningAsync(
+                "Профіль автора недоступний",
+                "Не вдалося відкрити профіль автора. Спробуйте ще раз.");
+        }
     }
 
     private async void OnRatingClicked(object? sender, EventArgs e)
@@ -522,6 +606,13 @@ public partial class HobbyDetailPage : ContentPage
 
         StepImageViewer.Source = ImageSource.FromUri(imageUri);
         StepImageModal.IsVisible = true;
+    }
+
+    private void OnToggleStepDetailsClicked(object? sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: TaskEntity task } &&
+            task.CanViewDetails)
+            task.IsDetailsExpanded = !task.IsDetailsExpanded;
     }
 
     private void OnCloseStepImageModal(object? sender, EventArgs e)

@@ -70,7 +70,13 @@
                                             <Label Text="{Binding AuthorName, Converter={StaticResource InitialsConverter}}"
                                                    TextColor="#FFFFFF" FontSize="11" FontAttributes="Bold"
                                                    HorizontalOptions="Center" VerticalOptions="Center" />
-                                            <Image Source="{Binding AuthorAvatarUrl}" Aspect="AspectFill" />
+                                            <Image Aspect="AspectFill">
+                                                <Image.Source>
+                                                    <UriImageSource Uri="{Binding AuthorAvatarUrl}"
+                                                                    CachingEnabled="True"
+                                                                    CacheValidity="7.00:00:00" />
+                                                </Image.Source>
+                                            </Image>
                                         </Grid>
                                         <Border.GestureRecognizers>
                                             <TapGestureRecognizer Tapped="OnAuthorTapped"
@@ -94,8 +100,14 @@
                                 </Grid>
                                 <Label Text="{Binding Title}" FontSize="19" FontAttributes="Bold" TextColor="#222222" />
                                 <Label Text="{Binding Description}" TextColor="#222222" LineBreakMode="WordWrap" />
-                                <Image Source="{Binding MediaUrl}" Aspect="AspectFill" HeightRequest="380"
-                                       IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}" />
+                                <Image Aspect="AspectFill" HeightRequest="380"
+                                       IsVisible="{Binding MediaType, Converter={StaticResource MediaTypeConverter}, ConverterParameter=Image}">
+                                    <Image.Source>
+                                        <UriImageSource Uri="{Binding MediaUrl}"
+                                                        CachingEnabled="True"
+                                                        CacheValidity="7.00:00:00" />
+                                    </Image.Source>
+                                </Image>
                                 <toolkit:MediaElement ShouldShowPlaybackControls="True"
                                                       ShouldAutoPlay="False"
                                                       HeightRequest="260"
@@ -134,7 +146,13 @@
                                                                        TextColor="#FFFFFF" FontSize="11"
                                                                        FontAttributes="Bold" HorizontalOptions="Center"
                                                                        VerticalOptions="Center" />
-                                                                <Image Source="{Binding AuthorAvatarUrl}" Aspect="AspectFill" />
+                                                                <Image Aspect="AspectFill">
+                                                                    <Image.Source>
+                                                                        <UriImageSource Uri="{Binding AuthorAvatarUrl}"
+                                                                                        CachingEnabled="True"
+                                                                                        CacheValidity="7.00:00:00" />
+                                                                    </Image.Source>
+                                                                </Image>
                                                             </Grid>
                                                             <Border.GestureRecognizers>
                                                                 <TapGestureRecognizer Tapped="OnAuthorTapped"
@@ -176,6 +194,7 @@
             </Border>
         </VerticalStackLayout>
         </ScrollView>
+        <controls:ConfirmationModal x:Name="ActionModal" Grid.RowSpan="2" />
         </Grid>
     </Grid>
 </ContentPage>

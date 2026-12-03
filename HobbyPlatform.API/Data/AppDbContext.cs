@@ -21,6 +21,8 @@ public class AppDbContext : DbContext
     public DbSet<ProjectLikeEntity> ProjectLikes => Set<ProjectLikeEntity>();
     public DbSet<ProjectCommentEntity> ProjectComments => Set<ProjectCommentEntity>();
     public DbSet<UserPromoCodeEntity> UserPromoCodes => Set<UserPromoCodeEntity>();
+    public DbSet<UserFollowEntity> UserFollows => Set<UserFollowEntity>();
+    public DbSet<DirectMessageEntity> DirectMessages => Set<DirectMessageEntity>();
 
 
 
@@ -37,5 +39,25 @@ public class AppDbContext : DbContext
             .HasMany(h => h.Tasks)
             .WithOne(t => t.Hobby)
             .HasForeignKey(t => t.HobbyId);
+
+        modelBuilder.Entity<UserFollowEntity>()
+            .HasIndex(follow => new { follow.FollowerId, follow.FollowedUserId })
+            .IsUnique();
+        modelBuilder.Entity<UserFollowEntity>()
+            .HasIndex(follow => follow.FollowedUserId);
+        modelBuilder.Entity<DirectMessageEntity>()
+            .HasIndex(message => new
+            {
+                message.SenderId,
+                message.ReceiverId,
+                message.CreatedAt
+            });
+        modelBuilder.Entity<DirectMessageEntity>()
+            .HasIndex(message => new
+            {
+                message.ReceiverId,
+                message.SenderId,
+                message.CreatedAt
+            });
     }
 }

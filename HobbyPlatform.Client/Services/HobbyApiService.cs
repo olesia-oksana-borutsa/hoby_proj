@@ -85,10 +85,16 @@ public class HobbyApiService
             ApiHttp.Options) ?? [];
     }
 
-    public async Task<UserPublicProfileDto?> GetPublicProfileAsync(Guid userId)
+    public async Task<UserPublicProfileDto?> GetPublicProfileAsync(
+        Guid userId,
+        Guid currentUserId = default)
     {
-        return await _http.GetFromJsonAsync<UserPublicProfileDto>(
-            $"api/UserProfile/{userId}/public", ApiHttp.Options);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var url = $"api/UserProfile/{userId}/public?currentUserId={currentUserId}";
+        using var response = await _http.GetAsync(url, timeout.Token);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<UserPublicProfileDto>(
+            ApiHttp.Options, timeout.Token);
     }
 
     public async Task<HobbyDetailsDto?> GetHobbyDetailsAsync(Guid hobbyId, Guid userId)
@@ -171,9 +177,15 @@ public class HobbyApiService
         return (await response.Content.ReadFromJsonAsync<HobbyEntity>(ApiHttp.Options), null);
     }
 
-    public async Task<(bool Success, string? Error)> SubscribeAsync(Guid hobbyId, Guid userId)
+    public async Task<(bool Success, string? Error)> SubscribeAsync(
+        Guid hobbyId,
+        Guid userId,
+        string? promoCode = null)
     {
-        var response = await _http.PostAsync($"api/Hobbies/{hobbyId}/subscribe?userId={userId}", null);
+        var url = $"api/Hobbies/{hobbyId}/subscribe?userId={userId}";
+        if (!string.IsNullOrWhiteSpace(promoCode))
+            url += $"&promoCode={Uri.EscapeDataString(promoCode)}";
+        var response = await _http.PostAsync(url, null);
         if (!response.IsSuccessStatusCode)
             return (false, await ApiHttp.ReadErrorAsync(response));
         return (true, null);
@@ -333,12 +345,51 @@ public class HobbyApiService
             $"api/Community?userId={userId}", ApiHttp.Options) ?? [];
     }
 
-    public async Task<UserProjectEntity?> CreateCommunityPostAsync(CreateProjectDto dto)
+    public async Task<CommunityPostDto?> CreateCommunityPostAsync(CreateProjectDto dto)
     {
         var response = await _http.PostAsJsonAsync("api/Community", dto, ApiHttp.Options);
         if (!response.IsSuccessStatusCode)
             return null;
-        return await response.Content.ReadFromJsonAsync<UserProjectEntity>(ApiHttp.Options);
+        return await response.Content.ReadFromJsonAsync<CommunityPostDto>(ApiHttp.Options);
+    }
+
+    public async Task<UserFollowStatusDto?> FollowUserAsync(Guid userId, Guid currentUserId)
+    {
+        var response = await _http.PostAsync(
+            $"api/UserProfile/{userId}/follow?currentUserId={currentUserId}", null);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<UserFollowStatusDto>(ApiHttp.Options);
+    }
+
+    public async Task<UserFollowStatusDto?> UnfollowUserAsync(Guid userId, Guid currentUserId)
+    {
+        var response = await _http.DeleteAsync(
+            $"api/UserProfile/{userId}/follow?currentUserId={currentUserId}");
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<UserFollowStatusDto>(ApiHttp.Options);
+    }
+
+    public async Task<List<DirectMessageDto>> GetDirectMessagesAsync(Guid userId, Guid currentUserId)
+    {
+        return await _http.GetFromJsonAsync<List<DirectMessageDto>>(
+            $"api/UserProfile/{userId}/messages?currentUserId={currentUserId}",
+            ApiHttp.Options) ?? [];
+    }
+
+    public async Task<DirectMessageDto?> SendDirectMessageAsync(
+        Guid userId,
+        Guid currentUserId,
+        string text)
+    {
+        var response = await _http.PostAsJsonAsync(
+            $"api/UserProfile/{userId}/messages?currentUserId={currentUserId}",
+            new SendDirectMessageDto { SenderId = currentUserId, Text = text },
+            ApiHttp.Options);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<DirectMessageDto>(ApiHttp.Options);
     }
 
     public async Task<bool> ToggleCommunityLikeAsync(Guid projectId, Guid userId)

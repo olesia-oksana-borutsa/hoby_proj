@@ -80,7 +80,12 @@ _cloudinary.Api.Secure = true;
         {
             var uploadParams = new ImageUploadParams
             {
-                File = new FileDescription(file.FileName, stream)
+                File = new FileDescription(file.FileName, stream),
+                Transformation = new Transformation()
+                    .Width(1600)
+                    .Crop("limit")
+                    .Quality("auto")
+                    .FetchFormat("auto")
             };
             var result = await _cloudinary.UploadAsync(uploadParams);
             if (result.Error != null)

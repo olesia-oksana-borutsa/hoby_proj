@@ -89,6 +89,7 @@ public class HobbyDetailsDto
     public string? AuthorName { get; set; }
     public double AverageRating { get; set; }
     public bool IsSubscribed { get; set; }
+    public bool CanViewFullSteps { get; set; }
     public bool IsFavorite { get; set; }
     public int CompletedTaskCount { get; set; }
     public int TotalTaskCount { get; set; }

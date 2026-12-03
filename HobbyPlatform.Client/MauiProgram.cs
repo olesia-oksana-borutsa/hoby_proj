@@ -1,6 +1,7 @@
 ﻿using HobbyPlatform.Client.Services;
 using Microsoft.Extensions.Logging;
 using CommunityToolkit.Maui;
+using Microsoft.Maui.LifecycleEvents;
 
 namespace HobbyPlatform.Client;
 
@@ -18,6 +19,12 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 			});
+
+#if WINDOWS
+		builder.ConfigureLifecycleEvents(events =>
+			events.AddWindows(windows =>
+				windows.OnWindowCreated(_ => App.RegisterWindowsUnhandledExceptionHandler())));
+#endif
 
 		builder.Services.AddSingleton(_ => new HttpClient
 		{

@@ -21,31 +21,41 @@ public class CommunityController : ControllerBase
     public async Task<IActionResult> GetFeed([FromQuery] Guid userId)
     {
         var projects = await _context.UserProjects
+            .AsNoTracking()
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
         var projectIds = projects.Select(project => project.Id).ToList();
-        var comments = await _context.ProjectComments
-            .Where(comment => projectIds.Contains(comment.ProjectId))
-            .OrderBy(comment => comment.CreatedAt)
-            .ToListAsync();
+        List<ProjectCommentEntity> comments = [];
+        List<ProjectLikeEntity> likes = [];
+        if (projectIds.Count > 0)
+        {
+            comments = await _context.ProjectComments
+                .AsNoTracking()
+                .Where(comment => projectIds.Contains(comment.ProjectId))
+                .OrderBy(comment => comment.CreatedAt)
+                .ToListAsync();
+            likes = await _context.ProjectLikes.AsNoTracking()
+                .Where(like => projectIds.Contains(like.ProjectId))
+                .ToListAsync();
+        }
         var userIds = projects.Select(project => project.UserId)
             .Concat(comments.Select(comment => comment.UserId))
             .Distinct()
             .ToList();
         var users = await _context.Users
+            .AsNoTracking()
             .Where(user => userIds.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id);
 
         var result = new List<CommunityPostDto>();
         foreach (var project in projects)
         {
-            project.MediaType = NormalizeMediaType(project.MediaType, project.MediaUrl);
-            if (project.MediaType != "Video" && project.MediaType != "Image")
-                project.MediaType = "Image";
+            var mediaUrl = GetHttpMediaUrl(project.MediaUrl) ?? string.Empty;
+            var mediaType = NormalizeMediaType(project.MediaType, mediaUrl);
+            if (mediaType != "Video" && mediaType != "Image")
+                mediaType = "Image";
             users.TryGetValue(project.UserId, out var author);
-            var likeCount = await _context.ProjectLikes.CountAsync(l => l.ProjectId == project.Id);
-            var isLiked = userId != Guid.Empty &&
-                await _context.ProjectLikes.AnyAsync(l => l.ProjectId == project.Id && l.UserId == userId);
+            var projectLikes = likes.Where(like => like.ProjectId == project.Id).ToList();
 
             result.Add(new CommunityPostDto
             {
@@ -54,13 +64,13 @@ public class CommunityController : ControllerBase
                 HobbyId = project.HobbyId,
                 Title = project.Title,
                 Description = project.Description,
-                MediaUrl = project.MediaUrl,
-                MediaType = project.MediaType,
+                MediaUrl = mediaUrl,
+                MediaType = mediaType,
                 CreatedAt = project.CreatedAt,
                 AuthorName = author?.FullName ?? "Користувач",
                 AuthorAvatarUrl = author?.AvatarUrl,
-                LikeCount = likeCount,
-                IsLiked = isLiked,
+                LikeCount = projectLikes.Count,
+                IsLiked = userId != Guid.Empty && projectLikes.Any(like => like.UserId == userId),
                 IsOwnPost = userId != Guid.Empty && project.UserId == userId,
                 Comments = comments
                     .Where(comment => comment.ProjectId == project.Id)
@@ -68,7 +78,6 @@ public class CommunityController : ControllerBase
                     .ToList()
             });
         }
-        await _context.SaveChangesAsync();
         return Ok(result);
     }
 
@@ -77,12 +86,15 @@ public class CommunityController : ControllerBase
     {
         if (dto.UserId == Guid.Empty)
             return BadRequest(new { message = "UserId є обов'язковим" });
-        if (!await _context.Users.AnyAsync(u => u.Id == dto.UserId))
+        var author = await _context.Users.AsNoTracking()
+            .FirstOrDefaultAsync(user => user.Id == dto.UserId);
+        if (author is null)
             return BadRequest(new { message = "Користувача не знайдено" });
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest(new { message = "Назва роботи є обов'язковою" });
-        if (string.IsNullOrWhiteSpace(dto.MediaUrl))
-            return BadRequest(new { message = "Додайте фото або відео роботи" });
+        var mediaUrl = GetHttpMediaUrl(dto.MediaUrl);
+        if (mediaUrl is null)
+            return BadRequest(new { message = "Завантажте фото або відео через медіасервіс" });
 
         var project = new UserProjectEntity
         {
@@ -90,12 +102,25 @@ public class CommunityController : ControllerBase
             HobbyId = dto.HobbyId,
             Title = dto.Title.Trim(),
             Description = dto.Description?.Trim() ?? string.Empty,
-            MediaUrl = dto.MediaUrl,
-            MediaType = NormalizeMediaType(dto.MediaType, dto.MediaUrl)
+            MediaUrl = mediaUrl,
+            MediaType = NormalizeMediaType(dto.MediaType, mediaUrl)
         };
         _context.UserProjects.Add(project);
         await _context.SaveChangesAsync();
-        return Ok(project);
+        return Ok(new CommunityPostDto
+        {
+            Id = project.Id,
+            UserId = project.UserId,
+            HobbyId = project.HobbyId,
+            Title = project.Title,
+            Description = project.Description,
+            MediaUrl = project.MediaUrl,
+            MediaType = project.MediaType,
+            CreatedAt = project.CreatedAt,
+            AuthorName = author.FullName,
+            AuthorAvatarUrl = author.AvatarUrl,
+            IsOwnPost = true
+        });
     }
 
     [HttpPut("{id:guid}")]
@@ -108,10 +133,13 @@ public class CommunityController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, new { message = "Редагувати можна лише власний допис" });
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest(new { message = "Назва роботи є обов'язковою" });
+        var mediaUrl = GetHttpMediaUrl(dto.MediaUrl);
+        if (mediaUrl is null)
+            return BadRequest(new { message = "Медіафайл має бути завантажений через медіасервіс" });
 
         project.Title = dto.Title.Trim();
         project.Description = dto.Description?.Trim() ?? string.Empty;
-        project.MediaUrl = dto.MediaUrl ?? string.Empty;
+        project.MediaUrl = mediaUrl;
         project.MediaType = NormalizeMediaType(dto.MediaType, project.MediaUrl);
         await _context.SaveChangesAsync();
         return Ok(project);
@@ -121,29 +149,37 @@ public class CommunityController : ControllerBase
     public async Task<IActionResult> GetUserPosts(Guid userId)
     {
         var projects = await _context.UserProjects
+            .AsNoTracking()
             .Where(p => p.UserId == userId)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
         var projectIds = projects.Select(project => project.Id).ToList();
 
-        var comments = await _context.ProjectComments
-            .Where(c => projectIds.Contains(c.ProjectId))
-            .ToListAsync();
-        var likes = await _context.ProjectLikes
-            .Where(l => projectIds.Contains(l.ProjectId))
-            .ToListAsync();
+        List<ProjectCommentEntity> comments = [];
+        List<ProjectLikeEntity> likes = [];
+        if (projectIds.Count > 0)
+        {
+            comments = await _context.ProjectComments.AsNoTracking()
+                .Where(c => projectIds.Contains(c.ProjectId))
+                .ToListAsync();
+            likes = await _context.ProjectLikes.AsNoTracking()
+                .Where(l => projectIds.Contains(l.ProjectId))
+                .ToListAsync();
+        }
         var commentUserIds = comments.Select(comment => comment.UserId)
             .Append(userId)
             .Distinct()
             .ToList();
         var users = await _context.Users
+            .AsNoTracking()
             .Where(user => commentUserIds.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id);
         users.TryGetValue(userId, out var author);
 
         var result = projects.Select(project =>
         {
-            project.MediaType = NormalizeMediaType(project.MediaType, project.MediaUrl);
+            var mediaUrl = GetHttpMediaUrl(project.MediaUrl) ?? string.Empty;
+            var mediaType = NormalizeMediaType(project.MediaType, mediaUrl);
             return new CommunityPostDto
             {
                 Id = project.Id,
@@ -151,8 +187,8 @@ public class CommunityController : ControllerBase
                 HobbyId = project.HobbyId,
                 Title = project.Title,
                 Description = project.Description,
-                MediaUrl = project.MediaUrl,
-                MediaType = project.MediaType,
+                MediaUrl = mediaUrl,
+                MediaType = mediaType,
                 CreatedAt = project.CreatedAt,
                 AuthorName = author?.FullName ?? "Користувач",
                 AuthorAvatarUrl = author?.AvatarUrl,
@@ -164,7 +200,6 @@ public class CommunityController : ControllerBase
                     .ToList()
             };
         }).ToList();
-        await _context.SaveChangesAsync();
         return Ok(result);
     }
 
@@ -224,6 +259,13 @@ public class CommunityController : ControllerBase
         var extension = Path.GetExtension(path).ToLowerInvariant();
         return extension is ".mp4" or ".mov" or ".webm" or ".avi" ? "Video" : "Image";
     }
+
+    private static string? GetHttpMediaUrl(string? mediaUrl) =>
+        Uri.TryCreate(mediaUrl, UriKind.Absolute, out var uri) &&
+        (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            ? uri.ToString()
+            : null;
 
     private static CommunityCommentDto ToCommentDto(
         ProjectCommentEntity comment,

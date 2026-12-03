@@ -136,6 +136,34 @@ namespace HobbyPlatform.API.Migrations
                     b.ToTable("Hobbies");
                 });
 
+            modelBuilder.Entity("HobbyPlatform.Shared.Entities.DirectMessageEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("ReceiverId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiverId", "SenderId", "CreatedAt");
+
+                    b.HasIndex("SenderId", "ReceiverId", "CreatedAt");
+
+                    b.ToTable("DirectMessages");
+                });
+
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.HobbyRatingEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -331,6 +359,31 @@ namespace HobbyPlatform.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("HobbySubscriptions");
+                });
+
+            modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserFollowEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FollowedUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FollowerId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FollowedUserId");
+
+                    b.HasIndex("FollowerId", "FollowedUserId")
+                        .IsUnique();
+
+                    b.ToTable("UserFollows");
                 });
 
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserMediaEntity", b =>

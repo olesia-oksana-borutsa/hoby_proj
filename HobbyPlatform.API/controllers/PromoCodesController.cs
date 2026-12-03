@@ -66,8 +66,6 @@ public class PromoCodesController : ControllerBase
         if (promo == null)
             return BadRequest(new { message = "Промокод недійсний або вже використаний" });
 
-        promo.IsUsed = true;
-        await _context.SaveChangesAsync();
         return Ok(new { applied = true, discountPercent = promo.DiscountPercent });
     }
 }
