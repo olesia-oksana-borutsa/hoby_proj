@@ -103,6 +103,7 @@ public class UserProfileController : ControllerBase
 
         var hobbies = await _context.Hobbies
             .AsNoTracking()
+            .Include(hobby => hobby.Tasks)
             .Where(hobby => hobby.AuthorId == userId)
             .OrderByDescending(hobby => hobby.Id)
             .ToListAsync();
@@ -157,6 +158,9 @@ public class UserProfileController : ControllerBase
             AuthorName = user.FullName,
             AuthorAvatarUrl = user.AvatarUrl,
             LikeCount = likes.Count(like => like.ProjectId == project.Id),
+            IsLiked = currentUserId != Guid.Empty &&
+                likes.Any(like => like.ProjectId == project.Id && like.UserId == currentUserId),
+            IsOwnPost = currentUserId != Guid.Empty && project.UserId == currentUserId,
             Comments = comments
                 .Where(comment => comment.ProjectId == project.Id)
                 .Select(comment =>

@@ -69,16 +69,7 @@ public class HobbiesController : ControllerBase
         }
 
         var hobbies = await query.ToListAsync();
-        if (userId != Guid.Empty)
-        {
-            var hobbyIds = hobbies.Select(hobby => hobby.Id).ToList();
-            var favoriteIds = await _context.FavoriteHobbies
-                .Where(f => f.UserId == userId && hobbyIds.Contains(f.HobbyId))
-                .Select(f => f.HobbyId)
-                .ToListAsync();
-            foreach (var hobby in hobbies)
-                hobby.IsFavorite = favoriteIds.Contains(hobby.Id);
-        }
+        await PopulateUserHobbyStateAsync(hobbies, userId);
         return Ok(hobbies);
     }
 
@@ -102,7 +93,10 @@ public class HobbiesController : ControllerBase
             return BadRequest(new { message = "AuthorId є обов'язковим" });
         if (string.IsNullOrWhiteSpace(dto.Title))
             return BadRequest(new { message = "Назва є обов'язковою" });
-        var xpValidationError = ValidateTaskXp(dto.Tasks);
+        var activityValidationError = ValidateActivity(dto);
+        if (activityValidationError is not null)
+            return BadRequest(new { message = activityValidationError });
+        var xpValidationError = dto.IsCourse ? ValidateTaskXp(dto.Tasks) : null;
         if (xpValidationError is not null)
             return BadRequest(new { message = xpValidationError });
         if (await _context.Users.FindAsync(authorId) == null)
@@ -148,7 +142,7 @@ public class HobbiesController : ControllerBase
             Longitude = coordinates.Longitude
         };
 
-        AddTasks(hobby, dto.Tasks ?? []);
+        AddTasks(hobby, dto.IsCourse ? dto.Tasks ?? [] : []);
         _context.Hobbies.Add(hobby);
         await _context.SaveChangesAsync();
         return CreatedAtAction(nameof(GetHobbyById), new { id = hobby.Id }, hobby);
@@ -162,7 +156,10 @@ public class HobbiesController : ControllerBase
             return NotFound(new { message = "Хобі не знайдено" });
         if (hobby.AuthorId != dto.AuthorId)
             return Forbid();
-        var xpValidationError = ValidateTaskXp(dto.Tasks);
+        var activityValidationError = ValidateActivity(dto);
+        if (activityValidationError is not null)
+            return BadRequest(new { message = activityValidationError });
+        var xpValidationError = dto.IsCourse ? ValidateTaskXp(dto.Tasks) : null;
         if (xpValidationError is not null)
             return BadRequest(new { message = xpValidationError });
 
@@ -204,7 +201,7 @@ public class HobbiesController : ControllerBase
 
         _context.Tasks.RemoveRange(hobby.Tasks);
         hobby.Tasks.Clear();
-        AddTasks(hobby, dto.Tasks ?? []);
+        AddTasks(hobby, dto.IsCourse ? dto.Tasks ?? [] : []);
         foreach (var task in hobby.Tasks)
             _context.Tasks.Add(task);
         await _context.SaveChangesAsync();
@@ -703,17 +700,50 @@ public class HobbiesController : ControllerBase
                 (h.StartDate != null && h.StartDate > now && h.StartDate <= soon))
             .OrderBy(h => h.StartDate)
             .ToListAsync();
-        if (userId != Guid.Empty)
-        {
-            var hobbyIds = hobbies.Select(h => h.Id).ToList();
-            var favoriteIds = await _context.FavoriteHobbies
-                .Where(f => f.UserId == userId && hobbyIds.Contains(f.HobbyId))
-                .Select(f => f.HobbyId)
-                .ToListAsync();
-            foreach (var hobby in hobbies)
-                hobby.IsFavorite = favoriteIds.Contains(hobby.Id);
-        }
+        await PopulateUserHobbyStateAsync(hobbies, userId);
         return Ok(hobbies);
+    }
+
+    private async Task PopulateUserHobbyStateAsync(
+        List<HobbyEntity> hobbies,
+        Guid userId)
+    {
+        if (userId == Guid.Empty || hobbies.Count == 0)
+            return;
+
+        var hobbyIds = hobbies.Select(hobby => hobby.Id).ToList();
+        var favoriteIds = await _context.FavoriteHobbies
+            .Where(favorite => favorite.UserId == userId && hobbyIds.Contains(favorite.HobbyId))
+            .Select(favorite => favorite.HobbyId)
+            .ToListAsync();
+        var subscribedIds = await _context.HobbySubscriptions
+            .Where(subscription => subscription.UserId == userId &&
+                                   hobbyIds.Contains(subscription.HobbyId))
+            .Select(subscription => subscription.HobbyId)
+            .ToListAsync();
+        var subscribedTaskIds = hobbies
+            .Where(hobby => subscribedIds.Contains(hobby.Id))
+            .SelectMany(hobby => hobby.Tasks.Select(task => task.Id))
+            .ToList();
+        var completedTaskIds = new List<Guid>();
+        if (subscribedTaskIds.Count > 0)
+        {
+            completedTaskIds = await _context.UserProgresses
+                .Where(progress => progress.UserId == userId &&
+                                   progress.IsCompleted &&
+                                   subscribedTaskIds.Contains(progress.TaskId))
+                .Select(progress => progress.TaskId)
+                .ToListAsync();
+        }
+
+        foreach (var hobby in hobbies)
+        {
+            hobby.IsFavorite = favoriteIds.Contains(hobby.Id);
+            hobby.IsSubscribed = subscribedIds.Contains(hobby.Id);
+            var total = hobby.Tasks.Count;
+            var completed = hobby.Tasks.Count(task => completedTaskIds.Contains(task.Id));
+            hobby.ProgressPercent = total == 0 ? 0 : (int)Math.Round(completed * 100d / total);
+        }
     }
 
     [HttpGet("subscribed/{userId:guid}")]
@@ -840,6 +870,17 @@ public class HobbiesController : ControllerBase
             return "Максимум 50 XP за один крок";
         if (rewards.Sum(reward => (long)reward) > 100)
             return "Загальна кількість балів за курс не може перевищувати 100 XP";
+        return null;
+    }
+
+    private static string? ValidateActivity(CreateOrUpdateHobbyDto dto)
+    {
+        if (dto.IsCourse == dto.IsWorkshop)
+            return "Оберіть рівно один тип активності: курс або майстер-клас.";
+        if (dto.IsWorkshop && dto.StartDate is null)
+            return "Для майстер-класу вкажіть дату й час проведення.";
+        if (dto.IsWorkshop && dto.IsOffline && string.IsNullOrWhiteSpace(dto.LocationAddress))
+            return "Для офлайн-майстер-класу вкажіть адресу проведення.";
         return null;
     }
 

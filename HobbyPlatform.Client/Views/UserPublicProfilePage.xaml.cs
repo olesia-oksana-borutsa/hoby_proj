@@ -1,6 +1,7 @@
 using HobbyPlatform.Client.Services;
 using HobbyPlatform.Client.Helpers;
 using HobbyPlatform.Shared.Dtos.User;
+using HobbyPlatform.Shared.Dtos.Community;
 using System.Diagnostics;
 using System.Collections.ObjectModel;
 
@@ -130,6 +131,42 @@ public partial class UserPublicProfilePage : ContentPage
     {
         ProfileStatusLabel.Text = message;
         ProfileStatusLabel.IsVisible = true;
+    }
+
+    private async void OnCommunityPostLikeClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: CommunityPostDto post })
+            return;
+
+        var currentUserId = _auth.CurrentUserId;
+        if (currentUserId is null)
+        {
+            AppNavigator.ShowLogin();
+            return;
+        }
+
+        try
+        {
+            var status = await _api.ToggleCommunityLikeAsync(post.Id, currentUserId.Value);
+            if (status is null)
+            {
+                ActionStatusLabel.Text = "Не вдалося оновити вподобання допису.";
+                ActionStatusLabel.IsVisible = true;
+                return;
+            }
+
+            post.LikeCount = status.LikeCount;
+            post.IsLiked = status.IsLiked;
+            if (_profile is not null)
+                BindableLayout.SetItemsSource(PostsLayout, _profile.Posts.ToList());
+            ActionStatusLabel.IsVisible = false;
+        }
+        catch (HttpRequestException ex)
+        {
+            App.LogClientException($"UserPublicProfilePage.TogglePostLike ({post.Id})", ex);
+            ActionStatusLabel.Text = "Не вдалося оновити вподобання. Перевірте з’єднання.";
+            ActionStatusLabel.IsVisible = true;
+        }
     }
 
     private static ImageSource? GetImageSource(string? imageUrl)

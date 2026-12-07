@@ -5,7 +5,7 @@
              xmlns:converters="clr-namespace:HobbyPlatform.Client.Converters"
              xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.HobbyDetailPage"
-             Title="Курс"
+             Title="Активність"
              BackgroundColor="#FAF8F5"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
@@ -25,6 +25,12 @@
                 <Grid RowDefinitions="220,Auto">
                     <Image x:Name="CoverImage" Grid.Row="0" Aspect="AspectFill" />
                     <VerticalStackLayout Grid.Row="1" Padding="16" Spacing="8">
+                        <Border x:Name="ActivityTypeBadge" HorizontalOptions="Start"
+                                BackgroundColor="#1B4332" StrokeThickness="0"
+                                Padding="9,4" StrokeShape="RoundRectangle 8">
+                            <Label x:Name="ActivityTypeLabel" Text="КУРС" TextColor="White"
+                                   FontSize="12" FontAttributes="Bold" />
+                        </Border>
                         <Grid ColumnDefinitions="*,Auto">
                             <Label x:Name="TitleLabel" FontSize="24" FontAttributes="Bold" TextColor="#222222" />
                             <Button x:Name="EditButton" Grid.Column="1" Text="Редагувати"
@@ -75,6 +81,17 @@
                             </Border.GestureRecognizers>
                         </Border>
                         <Label x:Name="DescriptionLabel" TextColor="#222222" LineBreakMode="WordWrap" />
+                        <Label x:Name="CourseMetricsLabel" TextColor="#1B4332"
+                               FontAttributes="Bold" IsVisible="False" />
+                        <VerticalStackLayout x:Name="WorkshopDetailsPanel" IsVisible="False" Spacing="4">
+                            <Label x:Name="WorkshopDateLabel" TextColor="#C86D51"
+                                   FontAttributes="Bold" />
+                            <Label x:Name="WorkshopAddressLabel" TextColor="#222222" />
+                            <Button x:Name="CraftMapButton" Text="Перейти на мапу крафту"
+                                    Clicked="OnCraftMapClicked" IsVisible="False"
+                                    BackgroundColor="#C86D51" TextColor="#FFFFFF"
+                                    CornerRadius="10" HeightRequest="42" Padding="12,8" />
+                        </VerticalStackLayout>
                         <Border x:Name="PaymentBlock" Style="{StaticResource CraftCardBorderStyle}"
                                 Padding="12" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 12" BackgroundColor="#FAF8F5">

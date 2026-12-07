@@ -37,6 +37,12 @@ public class CommunityPostDto
     public List<CommunityCommentDto> Comments { get; set; } = [];
 }
 
+public class CommunityLikeStatusDto
+{
+    public int LikeCount { get; set; }
+    public bool IsLiked { get; set; }
+}
+
 public class CommunityCommentDto
 {
     public Guid Id { get; set; }

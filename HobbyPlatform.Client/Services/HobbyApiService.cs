@@ -392,10 +392,12 @@ public class HobbyApiService
         return await response.Content.ReadFromJsonAsync<DirectMessageDto>(ApiHttp.Options);
     }
 
-    public async Task<bool> ToggleCommunityLikeAsync(Guid projectId, Guid userId)
+    public async Task<CommunityLikeStatusDto?> ToggleCommunityLikeAsync(Guid projectId, Guid userId)
     {
         var response = await _http.PostAsync($"api/Community/{projectId}/like?userId={userId}", null);
-        return response.IsSuccessStatusCode;
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<CommunityLikeStatusDto>(ApiHttp.Options);
     }
 
     public async Task<ProjectCommentEntity?> AddCommunityCommentAsync(
@@ -415,10 +417,13 @@ public class HobbyApiService
         return response.IsSuccessStatusCode;
     }
 
-    public async Task<List<CommunityPostDto>> GetUserCommunityPostsAsync(Guid userId)
+    public async Task<List<CommunityPostDto>> GetUserCommunityPostsAsync(
+        Guid userId,
+        Guid currentUserId = default)
     {
         return await _http.GetFromJsonAsync<List<CommunityPostDto>>(
-            $"api/Community/user/{userId}", ApiHttp.Options) ?? [];
+            $"api/Community/user/{userId}?currentUserId={(currentUserId == Guid.Empty ? userId : currentUserId)}",
+            ApiHttp.Options) ?? [];
     }
 
     public async Task<string?> SaveOnboardingAsync(SaveOnboardingDto dto)

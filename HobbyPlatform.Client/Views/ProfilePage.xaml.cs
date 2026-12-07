@@ -14,6 +14,7 @@ public partial class ProfilePage : ContentPage
     private bool _isEditing;
     private UserEntity? _profile;
     private string? _avatarPath;
+    private List<CommunityPostDto> _communityPosts = [];
     private ProfileDraft _draft = new();
 
     public ProfilePage()
@@ -235,7 +236,8 @@ public partial class ProfilePage : ContentPage
         SubscribedCoursesCollectionView.ItemsSource = subscribed;
         SubscribedTabCollectionView.ItemsSource = subscribed;
         FavoriteCoursesCollectionView.ItemsSource = await _api.GetFavoriteHobbiesAsync(userId.Value);
-        CommunityPostsCollectionView.ItemsSource = await _api.GetUserCommunityPostsAsync(userId.Value);
+        _communityPosts = await _api.GetUserCommunityPostsAsync(userId.Value, userId.Value);
+        CommunityPostsCollectionView.ItemsSource = _communityPosts;
         PromoCodesCollectionView.ItemsSource = await _api.GetUserPromoCodesAsync(userId.Value);
 
         var stats = await _api.GetProgressStatsAsync(userId.Value);
@@ -409,6 +411,43 @@ public partial class ProfilePage : ContentPage
             MediaType = mediaType
         });
         await LoadCourseSectionsAsync();
+    }
+
+    private async void OnCommunityPostLikeClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: CommunityPostDto post })
+            return;
+
+        var userId = _auth.CurrentUserId;
+        if (userId is null)
+        {
+            AppNavigator.ShowLogin();
+            return;
+        }
+
+        try
+        {
+            var status = await _api.ToggleCommunityLikeAsync(post.Id, userId.Value);
+            if (status is null)
+            {
+                ShowStatus("Не вдалося оновити вподобання допису.", false);
+                return;
+            }
+
+            var index = _communityPosts.FindIndex(item => item.Id == post.Id);
+            if (index < 0)
+                return;
+
+            post.LikeCount = status.LikeCount;
+            post.IsLiked = status.IsLiked;
+            _communityPosts[index] = post;
+            CommunityPostsCollectionView.ItemsSource = null;
+            CommunityPostsCollectionView.ItemsSource = _communityPosts;
+        }
+        catch (HttpRequestException ex)
+        {
+            ShowStatus($"Не вдалося оновити вподобання: {ex.Message}", false);
+        }
     }
 
     private async void OnLogoutClicked(object? sender, EventArgs e)

@@ -146,7 +146,9 @@ public class CommunityController : ControllerBase
     }
 
     [HttpGet("user/{userId:guid}")]
-    public async Task<IActionResult> GetUserPosts(Guid userId)
+    public async Task<IActionResult> GetUserPosts(
+        Guid userId,
+        [FromQuery] Guid currentUserId = default)
     {
         var projects = await _context.UserProjects
             .AsNoTracking()
@@ -193,8 +195,9 @@ public class CommunityController : ControllerBase
                 AuthorName = author?.FullName ?? "Користувач",
                 AuthorAvatarUrl = author?.AvatarUrl,
                 LikeCount = likes.Count(l => l.ProjectId == project.Id),
-                IsLiked = likes.Any(l => l.ProjectId == project.Id && l.UserId == userId),
-                IsOwnPost = true,
+                IsLiked = currentUserId != Guid.Empty &&
+                    likes.Any(like => like.ProjectId == project.Id && like.UserId == currentUserId),
+                IsOwnPost = currentUserId != Guid.Empty && project.UserId == currentUserId,
                 Comments = comments.Where(comment => comment.ProjectId == project.Id)
                     .Select(comment => ToCommentDto(comment, users))
                     .ToList()
@@ -208,6 +211,8 @@ public class CommunityController : ControllerBase
     {
         if (!await _context.UserProjects.AnyAsync(p => p.Id == id))
             return NotFound(new { message = "Допис не знайдено" });
+        if (userId == Guid.Empty || !await _context.Users.AnyAsync(user => user.Id == userId))
+            return BadRequest(new { message = "Користувача не знайдено" });
         var like = await _context.ProjectLikes
             .FirstOrDefaultAsync(l => l.ProjectId == id && l.UserId == userId);
         if (like != null)
@@ -222,7 +227,7 @@ public class CommunityController : ControllerBase
         }
         var count = await _context.ProjectLikes.CountAsync(l => l.ProjectId == id);
         var isLiked = like == null;
-        return Ok(new { likeCount = count, isLiked });
+        return Ok(new CommunityLikeStatusDto { LikeCount = count, IsLiked = isLiked });
     }
 
     [HttpPost("{id:guid}/comments")]

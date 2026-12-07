@@ -24,6 +24,21 @@ public class AiAdvisorController : ControllerBase
         "gemini-flash-latest"
     ];
 
+    private static readonly string[][] InterestKeywordGroups =
+    [
+        ["хліб", "заквас", "випіч", "пекар", "пекти", "тіст"],
+        ["писанк", "писанкар"],
+        ["гончар", "керамік", "глина", "ліплен"],
+        ["фортепіан", "піан", "клавіш", "музик", "сопіл", "інструмент"],
+        ["вишив", "вишивк", "вишиван"],
+        ["в'яз", "в’яз", "плетін", "гачк", "спиц", "рукоділ"],
+        ["акварел", "скетч", "малюван", "малювати", "рисув"],
+        ["садів", "рослин", "город", "квіт"],
+        ["фотограф", "знім", "камера"],
+        ["програмув", "код", "розроб", "3d", "дизайн"],
+        ["спорт", "рух", "тренув", "біг", "танц"]
+    ];
+
     private static readonly SemaphoreSlim GeminiModelsCacheLock = new(1, 1);
     private static GeminiModel[]? _cachedGeminiModels;
 
@@ -63,8 +78,10 @@ public class AiAdvisorController : ControllerBase
                 id = h.Id,
                 title = h.Title,
                 category = h.Category,
+                format = h.Format,
                 description = h.Description,
-                price = h.EstimatedMonthlyCost,
+                estimatedMonthlyCost = h.EstimatedMonthlyCost,
+                isCourse = h.IsCourse,
                 isWorkshop = h.IsWorkshop,
                 isOffline = h.IsOffline
             });
@@ -77,10 +94,12 @@ public class AiAdvisorController : ControllerBase
                 "по одному на крок (QuizStep від 0 до 3), для кожного запитання дай 3-4 короткі " +
                 "варіанти відповіді у quickReplies. На кроках QuizStep 0-3 recommendedHobbyIds " +
                 "ЗАВЖДИ має бути порожнім масивом []. Лише коли QuizStep >= 4, проаналізуй усі " +
-                "попередні відповіді користувача та обери 1-2 справді релевантні курси з каталогу. " +
-                "У вільному чаті рекомендуй 1-2 курси лише якщо користувач прямо просить пораду або " +
-                "підбір. Не рекомендуй курс, якщо він не відповідає запиту: поверни порожній масив " +
-                "і чесно поясни, якщо відповідного курсу в каталозі немає. " +
+                "попередні відповіді користувача та обери 1-3 найближчі до інтересів активності з каталогу. " +
+                "У вільному чаті рекомендуй 1-2 активності (курси або майстер-класи) лише якщо користувач прямо просить пораду або " +
+                "підбір. Якщо каталог містить активності, обери найближчі за темою, категорією чи форматом; " +
+                "не стверджуй, що каталог порожній, якщо в ньому є активності. " +
+                "У recommendedHobbyIds повертай тільки точні Id (Guid) активностей із переданого каталогу, " +
+                "ніколи не вигадуй ідентифікатори. " +
                 $"Поточний QuizStep: {Math.Clamp(request.QuizStep, 0, 4)}. " +
                 $"IsQuizMode: {request.IsQuizMode.ToString().ToLowerInvariant()}. " +
                 $"Каталог: {JsonSerializer.Serialize(courseCatalog)} " +
@@ -150,13 +169,7 @@ public class AiAdvisorController : ControllerBase
                 return Ok(CreateFallback(request, hobbies,
                     "Зараз підберу варіанти за твоїми вподобаннями з нашого каталогу!"));
 
-            using var document = JsonDocument.Parse(responseBody);
-            var text = document.RootElement
-                .GetProperty("candidates")[0]
-                .GetProperty("content")
-                .GetProperty("parts")[0]
-                .GetProperty("text")
-                .GetString();
+            var text = ExtractGeneratedText(responseBody);
 
             if (string.IsNullOrWhiteSpace(text))
                 return Ok(CreateFallback(request, hobbies));
@@ -178,31 +191,33 @@ public class AiAdvisorController : ControllerBase
             var shouldRecommend = request.IsQuizMode
                 ? request.QuizStep >= 4
                 : IsRecommendationRequest(request);
-            IReadOnlyList<HobbyEntity> relevantHobbies = shouldRecommend
-                ? FindRelevant(hobbies, request, 2)
-                : [];
-            var relevantHobbyIds = relevantHobbies.Select(hobby => hobby.Id).ToHashSet();
+            var recommendedIds = parsed.RecommendedHobbyIds ?? [];
+            var hobbyById = hobbies.ToDictionary(hobby => hobby.Id);
             List<HobbyCardDto> recommended = shouldRecommend
-                ? hobbies
-                    .Where(h => parsed.RecommendedHobbyIds.Contains(h.Id) && relevantHobbyIds.Contains(h.Id))
-                    .Take(2)
-                    .Select(ToCard)
+                ? recommendedIds
+                    .Distinct()
+                    .Where(hobbyById.ContainsKey)
+                    .Take(3)
+                    .Select(id => ToCard(hobbyById[id]))
                     .ToList()
                 : [];
 
             if (shouldRecommend && recommended.Count == 0)
-                recommended = relevantHobbies.Select(ToCard).ToList();
+                recommended = FindRelevant(hobbies, request, parsed.ReplyText, 3)
+                    .Select(ToCard)
+                    .ToList();
 
             var replyText = string.IsNullOrWhiteSpace(parsed.ReplyText)
                 ? "Ось кілька ідей з нашого каталогу."
                 : parsed.ReplyText;
-            if (shouldRecommend && recommended.Count == 0)
+            if (shouldRecommend && recommended.Count == 0 && hobbies.Count == 0)
                 replyText += " Поки що в каталозі немає курсу, який достатньо точно відповідає твоїм вподобанням.";
 
             return Ok(new AiAdvisorResponseDto
             {
                 ReplyText = replyText,
-                QuickReplies = parsed.QuickReplies.Where(x => !string.IsNullOrWhiteSpace(x)).Take(4).ToList(),
+                QuickReplies = (parsed.QuickReplies ?? [])
+                    .Where(x => !string.IsNullOrWhiteSpace(x)).Take(4).ToList(),
                 RecommendedHobbies = recommended
             });
         }
@@ -364,6 +379,38 @@ public class AiAdvisorController : ControllerBase
             ? name["models/".Length..]
             : name;
 
+    private static string? ExtractGeneratedText(string responseBody)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(responseBody);
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("candidates", out var candidates) ||
+                candidates.ValueKind != JsonValueKind.Array ||
+                candidates.GetArrayLength() == 0)
+                return null;
+
+            var candidate = candidates[0];
+            if (candidate.ValueKind != JsonValueKind.Object)
+                return null;
+            if (!candidate.TryGetProperty("content", out var content) ||
+                content.ValueKind != JsonValueKind.Object ||
+                !content.TryGetProperty("parts", out var parts) ||
+                parts.ValueKind != JsonValueKind.Array ||
+                parts.GetArrayLength() == 0 ||
+                parts[0].ValueKind != JsonValueKind.Object ||
+                !parts[0].TryGetProperty("text", out var text) ||
+                text.ValueKind != JsonValueKind.String)
+                return null;
+
+            return text.GetString();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private sealed record GeminiModel(string Name, string[] SupportedGenerationMethods);
 
     private static AiAdvisorResponseDto CreateFallback(
@@ -396,16 +443,16 @@ public class AiAdvisorController : ControllerBase
             ? request.QuizStep >= 4
             : IsRecommendationRequest(request);
         IReadOnlyList<HobbyEntity> relevant = shouldRecommend
-            ? FindRelevant(hobbies, request, 2)
+            ? FindRelevant(hobbies, request, null, 3)
             : [];
         var fallbackReply = message ??
             (shouldRecommend
                 ? relevant.Count > 0
                     ? "Ось заняття з нашого каталогу, які найкраще відповідають твоїм відповідям."
-                    : "Поки що в нашому каталозі немає курсу, який достатньо точно відповідає твоїм вподобанням."
+                    : "Поки що в нашому каталозі немає активності, яка відповідає твоїм вподобанням."
                 : "Привіт! Розкажи, що тобі подобається, або пройди короткий тест — я допоможу знайти напрямок.");
-        if (shouldRecommend && relevant.Count == 0)
-            fallbackReply = "Поки що в нашому каталозі немає курсу, який достатньо точно відповідає твоїм вподобанням.";
+        if (shouldRecommend && relevant.Count == 0 && hobbies.Count == 0)
+            fallbackReply = "Поки що в нашому каталозі немає активностей для рекомендації.";
 
         return new AiAdvisorResponseDto
         {
@@ -427,35 +474,53 @@ public class AiAdvisorController : ControllerBase
     private static IReadOnlyList<HobbyEntity> FindRelevant(
         IReadOnlyList<HobbyEntity> hobbies,
         AiAdvisorRequestDto request,
+        string? responseText,
         int take)
     {
-        var words = request.History
-            .Where(message => message.Role == "user")
-            .SelectMany(h => h.Text.ToLowerInvariant().Split(
-                [' ', ',', '.', '!', '?', ';', ':', '-'], StringSplitOptions.RemoveEmptyEntries))
-            .Where(w => w.Length >= 3)
-            .Distinct()
-            .ToHashSet();
         var userText = string.Join(" ",
             request.History.Where(message => message.Role == "user").Select(message => message.Text))
             .ToLowerInvariant();
+        var recommendationText = $"{userText} {responseText}".ToLowerInvariant();
+        var words = recommendationText.Split(
+                [' ', ',', '.', '!', '?', ';', ':', '-', '—', '\n', '\r'],
+                StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => word.Length >= 4)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
 
         return hobbies
             .Select(h => new
             {
                 Hobby = h,
-                Score = (h.Title + " " + h.Category + " " + h.Description + " " +
-                         h.ActivityType + " " + h.Format + " " + h.LocationAddress)
-                    .ToLowerInvariant()
-                    .Split([' ', ',', '.', '!', '?', ';', ':', '-'], StringSplitOptions.RemoveEmptyEntries)
-                    .Count(words.Contains) + GetPreferenceMatchScore(h, userText)
+                SearchText = $"{h.Title} {h.Category} {h.Description} {h.ActivityType} " +
+                             $"{h.Format} {h.LocationAddress}".ToLowerInvariant()
             })
-            .Where(x => x.Score > 0)
-            .OrderByDescending(x => x.Score)
-            .ThenBy(x => x.Hobby.StartDate)
-            .Select(x => x.Hobby)
+            .Select(item => new
+            {
+                item.Hobby,
+                Score = words.Count(item.SearchText.Contains) +
+                        GetKeywordGroupMatchScore(item.SearchText, recommendationText) +
+                        GetPreferenceMatchScore(item.Hobby, userText) * 2 +
+                        GetFormatMatchScore(item.Hobby, userText)
+            })
+            .OrderByDescending(item => item.Score)
+            .ThenBy(item => item.Hobby.StartDate ?? DateTime.MaxValue)
+            .ThenBy(item => item.Hobby.Title)
+            .Select(item => item.Hobby)
             .Take(take)
             .ToList();
+    }
+
+    private static int GetKeywordGroupMatchScore(string hobbyText, string recommendationText)
+    {
+        var score = 0;
+        foreach (var group in InterestKeywordGroups)
+        {
+            if (group.Any(term => recommendationText.Contains(term, StringComparison.Ordinal)) &&
+                group.Any(term => hobbyText.Contains(term, StringComparison.Ordinal)))
+                score += 4;
+        }
+        return score;
     }
 
     private static int GetPreferenceMatchScore(HobbyEntity hobby, string userText)
@@ -472,9 +537,22 @@ public class AiAdvisorController : ControllerBase
         if (ContainsAny(userText, "сопіл", "музик", "мелод", "інструмент") &&
             ContainsAny(hobbyText, "сопіл", "музик", "мелод", "інструмент"))
             score += 3;
+        if (ContainsAny(userText, "фортепіан", "піан", "клавіш") &&
+            ContainsAny(hobbyText, "фортепіан", "піан", "клавіш", "музик"))
+            score += 3;
         if (ContainsAny(userText, "випіч", "хліб", "заквас", "пекти", "кулінар") &&
             ContainsAny(hobbyText, "випіч", "хліб", "заквас", "пекти", "кулінар"))
             score += 3;
+        if (ContainsAny(userText, "писанк") && ContainsAny(hobbyText, "писанк"))
+            score += 3;
+        if (ContainsAny(userText, "вишив") && ContainsAny(hobbyText, "вишив"))
+            score += 3;
+        if (ContainsAny(userText, "в'яз", "в’яз", "плетін", "гачк", "спиц") &&
+            ContainsAny(hobbyText, "в'яз", "в’яз", "плетін", "гачк", "спиц", "рукоділ"))
+            score += 3;
+        if (ContainsAny(userText, "власноруч", "рукоділ", "майструвати") &&
+            ContainsAny(hobbyText, "власноруч", "рукоділ", "майструвати", "плетін", "вишив"))
+            score++;
         if (ContainsAny(userText, "спорт", "рух", "тренув", "біг", "активн") &&
             ContainsAny(hobbyText, "спорт", "рух", "тренув", "біг", "активн"))
             score += 3;
@@ -485,6 +563,19 @@ public class AiAdvisorController : ControllerBase
             hobby.ActivityType.Contains("Calm", StringComparison.OrdinalIgnoreCase))
             score++;
 
+        return score;
+    }
+
+    private static int GetFormatMatchScore(HobbyEntity hobby, string userText)
+    {
+        var formatText = $"{hobby.Format} {hobby.IsOffline}".ToLowerInvariant();
+        var score = 0;
+        if (ContainsAny(userText, "онлайн", "вдома", "дома", "самостійно") &&
+            ContainsAny(formatText, "online", "онлайн", "індивідуально"))
+            score++;
+        if (ContainsAny(userText, "офлайн", "групі", "з людьми", "студії", "на свіжому повітрі") &&
+            (hobby.IsOffline || ContainsAny(formatText, "offline", "офлайн", "групі")))
+            score++;
         return score;
     }
 
@@ -499,6 +590,7 @@ public class AiAdvisorController : ControllerBase
         Description = h.Description,
         Price = h.EstimatedMonthlyCost,
         CoverImageUrl = h.CoverImageUrl,
+        IsCourse = h.IsCourse,
         IsWorkshop = h.IsWorkshop,
         IsOffline = h.IsOffline
     };
@@ -509,9 +601,9 @@ public class AiAdvisorController : ControllerBase
         public string ReplyText { get; set; } = string.Empty;
 
         [JsonPropertyName("quickReplies")]
-        public List<string> QuickReplies { get; set; } = [];
+        public List<string>? QuickReplies { get; set; } = [];
 
         [JsonPropertyName("recommendedHobbyIds")]
-        public List<Guid> RecommendedHobbyIds { get; set; } = [];
+        public List<Guid>? RecommendedHobbyIds { get; set; } = [];
     }
 }

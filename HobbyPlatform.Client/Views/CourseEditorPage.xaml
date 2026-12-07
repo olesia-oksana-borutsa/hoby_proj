@@ -3,18 +3,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="HobbyPlatform.Client.Views.CourseEditorPage"
              xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
-             Title="Курс / майстерклас"
+             Title="Курс / майстер-клас"
              BackgroundColor="#FAF8F5"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
     <Grid>
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="14">
-            <Label Text="Створити курс / майстерклас" FontSize="24" FontAttributes="Bold" TextColor="#1B4332" />
+        <VerticalStackLayout Padding="20" Spacing="14"
+                             HorizontalOptions="Center"
+                             WidthRequest="860"
+                             MaximumWidthRequest="860">
+            <Label Text="Створити активність" FontSize="24" FontAttributes="Bold" TextColor="#1B4332" />
+            <Label Text="Тип активності" FontAttributes="Bold" TextColor="#222222" />
+            <Picker x:Name="TypePicker" Title="Оберіть тип" BackgroundColor="#FFFFFF"
+                    TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0"
+                    SelectedIndexChanged="OnActivityTypeChanged">
+                <Picker.Items>
+                    <x:String>Курс</x:String>
+                    <x:String>Майстер-клас</x:String>
+                </Picker.Items>
+            </Picker>
 
-            <Entry x:Name="TitleEntry" Placeholder="Назва курсу" BackgroundColor="#FFFFFF"
+            <Entry x:Name="TitleEntry" Placeholder="Назва" BackgroundColor="#FFFFFF"
                    TextColor="#222222" PlaceholderColor="#7A7A7A" />
-            <Editor x:Name="DescriptionEditor" Placeholder="Опис курсу" BackgroundColor="#FFFFFF"
+            <Editor x:Name="DescriptionEditor" Placeholder="Опис або програма / план зустрічі"
+                    BackgroundColor="#FFFFFF"
                     TextColor="#222222" PlaceholderColor="#7A7A7A" AutoSize="TextChanges" MinimumHeightRequest="100" />
             <Picker x:Name="CategoryPicker" Title="Категорія" BackgroundColor="#FFFFFF"
                     TextColor="#222222" TitleColor="#7A7A7A">
@@ -97,22 +110,17 @@
                            FontSize="12" TextColor="#7A7A7A" />
                 </VerticalStackLayout>
             </Border>
-            <Entry x:Name="CostEntry" Placeholder="Ціна / місяць" Keyboard="Numeric"
+            <Entry x:Name="CostEntry" Placeholder="Разова ціна (грн)" Keyboard="Numeric"
                    BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
             <Entry x:Name="DiscountEntry" Placeholder="Акційна знижка від автора (%)" Keyboard="Numeric"
                    BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
 
             <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Тип заняття" FontAttributes="Bold" TextColor="#222222" />
-                    <Picker x:Name="TypePicker" Title="Тип" BackgroundColor="#FFFFFF"
-                            TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0">
-                        <Picker.Items>
-                            <x:String>Курс</x:String>
-                            <x:String>Майстер-клас</x:String>
-                        </Picker.Items>
-                    </Picker>
-                    <Label Text="Старт" FontAttributes="Bold" TextColor="#222222" />
+                <VerticalStackLayout x:Name="CourseStartPanel" Spacing="10">
+                    <Label x:Name="StartDateHeading" Text="Старт курсу"
+                           FontAttributes="Bold" TextColor="#222222" />
+                    <Label x:Name="StartModeHeading" Text="Доступність курсу"
+                           FontAttributes="Bold" TextColor="#222222" />
                     <Picker x:Name="StartModePicker" Title="Доступність" BackgroundColor="#FFFFFF"
                             TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0"
                             SelectedIndexChanged="OnStartModeChanged">
@@ -133,13 +141,14 @@
             <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Обкладинка" FontAttributes="Bold" TextColor="#222222" />
-                    <Image x:Name="CoverPreview" HeightRequest="180" Aspect="AspectFill" />
+                    <Image x:Name="CoverPreview" HeightRequest="140" Aspect="AspectFill" />
                     <Button Text="Обрати та завантажити фото" Clicked="OnCoverClicked"
                             BackgroundColor="#C86D51" TextColor="White" />
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Кроки" FontSize="18" FontAttributes="Bold" TextColor="#1B4332" />
+            <VerticalStackLayout x:Name="CourseStepsEditor" Spacing="10">
+            <Label Text="Кроки курсу" FontSize="18" FontAttributes="Bold" TextColor="#1B4332" />
             <Label x:Name="XpLimitLabel"
                    Text="Бали за курс: 0 / 100 XP (макс. 50 XP за один крок)"
                    FontSize="13" TextColor="#1B4332" />
@@ -156,17 +165,23 @@
                 <Button Grid.Column="1" Text="Додати відео" Clicked="OnStepVideoClicked"
                         BackgroundColor="#C86D51" TextColor="White" Margin="5,0,0,0" />
             </Grid>
-            <Button Text="Додати крок" Clicked="OnAddStepClicked" BackgroundColor="#1B4332"
+            <Image x:Name="StepMediaPreview" HeightRequest="140" Aspect="AspectFill"
+                   IsVisible="False" />
+            <Button x:Name="AddStepButton" Text="Додати крок" Clicked="OnAddStepClicked" BackgroundColor="#1B4332"
                     TextColor="White" />
             <CollectionView x:Name="StepsCollectionView" HeightRequest="180">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Padding="10" Margin="0,0,0,6" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <Button Text="Редагувати" Clicked="OnEditStepClicked"
+                                            CommandParameter="{Binding .}" Grid.Column="2"
+                                            FontSize="11" Padding="8,4"
+                                            BackgroundColor="#C86D51" TextColor="White" />
                                     <Label Text="{Binding Title}" TextColor="#222222"
                                            VerticalOptions="Center" />
-                                    <Entry Grid.Column="1" WidthRequest="96"
+                                    <Entry Grid.Column="1" WidthRequest="72"
                                            Placeholder="XP (5–50)" Keyboard="Numeric"
                                            Text="{Binding XpReward, Mode=TwoWay}"
                                            TextChanged="OnTaskXpChanged"
@@ -177,6 +192,7 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
+            </VerticalStackLayout>
 
             <Button x:Name="SaveButton" Text="Зберегти курс" Clicked="OnSaveClicked"
                     BackgroundColor="#1B4332" TextColor="White" HeightRequest="52" />

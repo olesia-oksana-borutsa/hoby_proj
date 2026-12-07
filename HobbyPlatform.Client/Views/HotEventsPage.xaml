@@ -37,7 +37,7 @@
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource CraftCardBorderStyle}" Margin="0" Padding="0" StrokeThickness="0"
+                        <Border Style="{StaticResource CraftCardBorderStyle}" Margin="0,0,0,8" Padding="0" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 14" BackgroundColor="#FFFFFF">
                             <Grid RowDefinitions="190,Auto" RowSpacing="0">
                                 <Border Grid.Row="0" StrokeThickness="0"
@@ -80,20 +80,66 @@
                                         </Border>
                                     </Grid>
                                 </Border>
-                                <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
+                                <VerticalStackLayout Grid.Row="1" Padding="10,10,10,14" Spacing="6">
+                                    <Border HorizontalOptions="Start" Padding="9,4"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="#1B4332" IsVisible="{Binding IsCourse}">
+                                        <Label Text="КУРС" TextColor="White" FontSize="11"
+                                               FontAttributes="Bold" />
+                                    </Border>
+                                    <Border HorizontalOptions="Start" Padding="9,4"
+                                            StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="#C86D51" IsVisible="{Binding IsWorkshop}">
+                                        <Label Text="МАЙСТЕР-КЛАС" TextColor="White" FontSize="11"
+                                               FontAttributes="Bold" />
+                                    </Border>
                                     <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
                                            TextColor="#222222" LineBreakMode="WordWrap" />
                                     <Label Text="{Binding Category}" FontSize="11"
                                            TextColor="#7A7A7A" MaxLines="1"
                                            LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding Tasks.Count, StringFormat='Кроків: {0}'}"
+                                           IsVisible="{Binding IsCourse}" FontSize="11"
+                                           TextColor="#1B4332" />
+                                    <Label Text="{Binding TotalXp, StringFormat='Нагорода: {0} XP'}"
+                                           IsVisible="{Binding IsCourse}" FontSize="11"
+                                           TextColor="#1B4332" FontAttributes="Bold" />
+                                    <VerticalStackLayout IsVisible="{Binding IsCourse}" Spacing="3">
+                                        <Label Text="{Binding ProgressPercent, StringFormat='Прогрес: {0}%'}"
+                                               IsVisible="{Binding IsSubscribed}" FontSize="11"
+                                               TextColor="#1B4332" />
+                                        <ProgressBar Progress="{Binding ProgressPercent, Converter={StaticResource PercentToProgressConverter}}"
+                                                     IsVisible="{Binding IsSubscribed}"
+                                                     ProgressColor="#1B4332" />
+                                    </VerticalStackLayout>
+                                    <Label Text="{Binding StartDate, StringFormat='Проведення: {0:dd.MM.yyyy HH:mm}'}"
+                                           IsVisible="{Binding IsWorkshop}" FontSize="11"
+                                           TextColor="#C86D51" FontAttributes="Bold" />
+                                    <Label Text="{Binding LocationAddress}" IsVisible="{Binding IsOffline}"
+                                           FontSize="11" TextColor="#7A7A7A" MaxLines="2" />
                                     <Label x:Name="HotCountdown" StyleId="HotCountdown"
                                            TextColor="#1B4332" FontSize="11" FontAttributes="Bold"
                                            LineBreakMode="WordWrap" />
-                                    <Button Text="Детальніше" Clicked="OnOpenClicked"
+                                    <Button Text="Підписатися на курс" Clicked="OnOpenClicked"
                                             CommandParameter="{Binding Id}"
                                             BackgroundColor="#1B4332" TextColor="White"
-                                            CornerRadius="8" FontSize="12" HeightRequest="38"
-                                            Padding="8,0" />
+                                            CornerRadius="8" FontSize="12" HeightRequest="40"
+                                            Padding="12,8">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsWorkshop}"
+                                                         Value="True">
+                                                <Setter Property="Text" Value="Записатися на майстер-клас" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsSubscribed}"
+                                                         Value="True">
+                                                <Setter Property="Text" Value="Відкрити" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                    <Button Text="Мапа крафту" Clicked="OnCraftMapClicked"
+                                            IsVisible="{Binding IsOffline}" BackgroundColor="#C86D51"
+                                            TextColor="White" CornerRadius="8" FontSize="12"
+                                            HeightRequest="40" Padding="12,8" />
                                 </VerticalStackLayout>
                             </Grid>
                         </Border>

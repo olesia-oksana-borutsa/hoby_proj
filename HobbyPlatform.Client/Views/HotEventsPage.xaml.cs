@@ -73,6 +73,9 @@ public partial class HotEventsPage : ContentPage
         }
     }
 
+    private async void OnCraftMapClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync("//CraftMapPage");
+
     private async void OnCardFavoriteClicked(object? sender, TappedEventArgs e)
     {
         var userId = _auth.CurrentUserId;

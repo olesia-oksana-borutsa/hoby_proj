@@ -17,7 +17,7 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         await AnimationHelper.AnimatePageEntryAsync(PageContent);
-        if (HobbiesCollectionView.ItemsSource is null)
+        if (PageContent.ItemsSource is null)
             await LoadHobbiesAsync();
         AnimationHelper.AttachPressAnimations(PageContent);
     }
@@ -39,13 +39,13 @@ public partial class MainPage : ContentPage
         if (sender is TapGestureRecognizer tap && tap.CommandParameter is Guid hobbyId)
         {
             if (await _apiService.ToggleFavoriteAsync(hobbyId, userId.Value) &&
-                HobbiesCollectionView.ItemsSource is IEnumerable<HobbyPlatform.Shared.Entities.HobbyEntity> hobbies)
+                PageContent.ItemsSource is IEnumerable<HobbyPlatform.Shared.Entities.HobbyEntity> hobbies)
             {
                 var hobby = hobbies.FirstOrDefault(item => item.Id == hobbyId);
                 if (hobby is not null)
                 {
                     hobby.IsFavorite = !hobby.IsFavorite;
-                    HobbiesCollectionView.ItemsSource = hobbies.ToList();
+                    PageContent.ItemsSource = hobbies.ToList();
                 }
             }
         }
@@ -59,7 +59,7 @@ public partial class MainPage : ContentPage
         if (e.CurrentSelection.FirstOrDefault() is not HobbyPlatform.Shared.Entities.HobbyEntity hobby)
             return;
 
-        HobbiesCollectionView.SelectedItem = null;
+        PageContent.SelectedItem = null;
         await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobby.Id}");
     }
 
@@ -68,6 +68,37 @@ public partial class MainPage : ContentPage
         if (sender is Border border)
             await AnimationHelper.AnimatePressAsync(border);
     }
+
+    private async void OnActivityActionClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: HobbyPlatform.Shared.Entities.HobbyEntity hobby })
+            return;
+
+        var userId = ServiceHelper.Get<AuthService>().CurrentUserId;
+        if (userId is null)
+        {
+            AppNavigator.ShowLogin();
+            return;
+        }
+
+        if (!hobby.IsSubscribed)
+        {
+            var (success, error) = await _apiService.SubscribeAsync(hobby.Id, userId.Value);
+            if (!success)
+            {
+                await DisplayAlertAsync(
+                    "Не вдалося записатися",
+                    error ?? "Спробуйте ще раз пізніше.",
+                    "Зрозуміло");
+                return;
+            }
+        }
+
+        await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobby.Id}");
+    }
+
+    private async void OnCraftMapClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync("//CraftMapPage");
 
     private async Task LoadHobbiesAsync()
     {
@@ -84,7 +115,7 @@ public partial class MainPage : ContentPage
             var format = FormatFilterPicker.SelectedItem?.ToString();
             if (!string.IsNullOrEmpty(format) && format != "Усі формати")
                 hobbies = hobbies.Where(h => h.Format == format).ToList();
-            HobbiesCollectionView.ItemsSource = hobbies;
+            PageContent.ItemsSource = hobbies;
             StatusLabel.IsVisible = hobbies.Count == 0;
             StatusLabel.Text = string.IsNullOrWhiteSpace(HobbySearchBar.Text)
                 ? "У базі поки немає хобі."
@@ -92,7 +123,7 @@ public partial class MainPage : ContentPage
         }
         catch
         {
-            HobbiesCollectionView.ItemsSource = Array.Empty<object>();
+            PageContent.ItemsSource = Array.Empty<HobbyPlatform.Shared.Entities.HobbyEntity>();
             StatusLabel.IsVisible = true;
             StatusLabel.Text = "Не вдалося завантажити каталог. Перевірте, чи запущено API.";
         }

@@ -62,8 +62,19 @@ public partial class RegisterPage : ContentPage
                 return;
             }
 
-            var shell = AppNavigator.ShowShell();
-            await shell.GoToAsync("//OnboardingPage");
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                try
+                {
+                    var shell = AppNavigator.ShowShell();
+                    await shell.GoToAsync(nameof(OnboardingPage));
+                }
+                catch (Exception ex)
+                {
+                    App.LogClientException("RegisterPage.NavigateAfterRegistration", ex);
+                    ShowError("Акаунт створено, але не вдалося відкрити наступну сторінку. Перезапустіть застосунок.");
+                }
+            });
         }
         finally
         {

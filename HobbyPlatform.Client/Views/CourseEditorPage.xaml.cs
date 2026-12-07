@@ -2,6 +2,7 @@ using HobbyPlatform.Client.Services;
 using HobbyPlatform.Shared.Dtos.Hobbies;
 using HobbyPlatform.Shared.Entities;
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 namespace HobbyPlatform.Client.Views;
 
@@ -14,9 +15,7 @@ public partial class CourseEditorPage : ContentPage
     private bool _isEditing;
     private bool _isLoading;
     private bool _isApplyingAddressSuggestion;
-    private bool _loadedIsCourse;
-    private bool _loadedIsWorkshop;
-    private string? _loadedTypeSelection;
+    private int? _editingStepIndex;
     private string? _coverUrl;
     private string? _stepMediaUrl;
     private string? _stepMediaType;
@@ -45,6 +44,7 @@ public partial class CourseEditorPage : ContentPage
         _api = ServiceHelper.Get<HobbyApiService>();
         StepsCollectionView.ItemsSource = _steps;
         AddressSuggestionsView.ItemsSource = _addressSuggestions;
+        UpdateActivityTypeForm();
         UpdateXpLimitIndicator();
     }
 
@@ -73,12 +73,9 @@ public partial class CourseEditorPage : ContentPage
         LocationAddressPanel.IsVisible = hobby.IsOffline;
         LocationAddressPanel.Opacity = hobby.IsOffline ? 1 : 0;
         LocationAddressPanel.TranslationY = 0;
-        CostEntry.Text = hobby.EstimatedMonthlyCost.ToString();
+        CostEntry.Text = hobby.EstimatedMonthlyCost.ToString("0.##", CultureInfo.InvariantCulture);
         DiscountEntry.Text = hobby.DiscountPercent.ToString();
         TypePicker.SelectedItem = hobby.IsWorkshop ? "Майстер-клас" : "Курс";
-        _loadedIsCourse = hobby.IsCourse;
-        _loadedIsWorkshop = hobby.IsWorkshop;
-        _loadedTypeSelection = TypePicker.SelectedItem?.ToString();
         if (hobby.StartDate.HasValue)
         {
             StartModePicker.SelectedIndex = 1;
@@ -90,7 +87,7 @@ public partial class CourseEditorPage : ContentPage
             StartModePicker.SelectedIndex = 0;
         }
         _coverUrl = hobby.CoverImageUrl ?? hobby.ImageUrl;
-        CoverPreview.Source = _coverUrl is null ? null : ImageSource.FromUri(new Uri(_coverUrl));
+        CoverPreview.Source = CreateImageSource(_coverUrl);
         _steps.Clear();
         foreach (var task in hobby.Tasks)
             _steps.Add(new HobbyTaskDto
@@ -107,6 +104,33 @@ public partial class CourseEditorPage : ContentPage
         StepsCollectionView.ItemsSource = null;
         StepsCollectionView.ItemsSource = _steps;
         _isLoading = false;
+        UpdateActivityTypeForm();
+        UpdateXpLimitIndicator();
+    }
+
+    private void OnActivityTypeChanged(object? sender, EventArgs e)
+    {
+        if (!_isLoading && CourseStepsEditor is not null)
+            UpdateActivityTypeForm();
+    }
+
+    private void UpdateActivityTypeForm()
+    {
+        var isWorkshop = TypePicker.SelectedItem?.ToString() == "Майстер-клас";
+        CourseStepsEditor.IsVisible = !isWorkshop;
+        StartModePicker.IsVisible = !isWorkshop;
+        StartDateGrid.IsVisible = isWorkshop || StartModePicker.SelectedIndex == 1;
+        StartDateHeading.Text = isWorkshop
+            ? "Дата й час проведення майстер-класу"
+            : "Старт курсу";
+        StartModeHeading.IsVisible = !isWorkshop;
+        DescriptionEditor.Placeholder = isWorkshop
+            ? "Опис або програма / план зустрічі"
+            : "Опис курсу";
+        SaveButton.Text = isWorkshop ? "Зберегти майстер-клас" : "Зберегти курс";
+        AddStepButton.Text = _editingStepIndex.HasValue
+            ? "Зберегти зміни кроку"
+            : "Додати крок";
         UpdateXpLimitIndicator();
     }
 
@@ -236,7 +260,8 @@ public partial class CourseEditorPage : ContentPage
 
     private void OnStartModeChanged(object? sender, EventArgs e)
     {
-        StartDateGrid.IsVisible = StartModePicker.SelectedIndex == 1;
+        if (TypePicker.SelectedItem?.ToString() != "Майстер-клас")
+            StartDateGrid.IsVisible = StartModePicker.SelectedIndex == 1;
     }
 
     private async void OnCoverClicked(object? sender, EventArgs e)
@@ -255,7 +280,7 @@ public partial class CourseEditorPage : ContentPage
         if (media is null)
             return;
         _coverUrl = media.Url;
-        CoverPreview.Source = ImageSource.FromUri(new Uri(media.Url));
+        CoverPreview.Source = CreateImageSource(media.Url);
     }
 
     private async void OnStepImageClicked(object? sender, EventArgs e) =>
@@ -281,35 +306,79 @@ public partial class CourseEditorPage : ContentPage
             return;
         _stepMediaUrl = media.Url;
         _stepMediaType = video ? "Video" : "Image";
+        StepMediaPreview.Source = video ? null : CreateImageSource(media.Url);
+        StepMediaPreview.IsVisible = !video;
     }
 
     private void OnAddStepClicked(object? sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(StepTitleEntry.Text))
             return;
-        _steps.Add(new HobbyTaskDto
+        var step = new HobbyTaskDto
         {
             Title = StepTitleEntry.Text.Trim(),
             Description = StepDescriptionEditor.Text?.Trim() ?? string.Empty,
             DetailedInstructions = StepInstructionsEditor.Text?.Trim(),
             MediaUrl = _stepMediaUrl,
             MediaType = _stepMediaType,
-            OrderIndex = _steps.Count + 1,
+            OrderIndex = (_editingStepIndex ?? _steps.Count) + 1,
             XpReward = 50
-        });
+        };
+        if (_editingStepIndex is int index)
+        {
+            step.Id = _steps[index].Id;
+            step.XpReward = _steps[index].XpReward;
+            _steps[index] = step;
+        }
+        else
+        {
+            _steps.Add(step);
+        }
         StepsCollectionView.ItemsSource = null;
         StepsCollectionView.ItemsSource = _steps;
         UpdateXpLimitIndicator();
+        ClearStepForm();
+    }
+
+    private void OnEditStepClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: HobbyTaskDto step })
+            return;
+
+        var index = _steps.IndexOf(step);
+        if (index < 0)
+            return;
+
+        _editingStepIndex = index;
+        StepTitleEntry.Text = step.Title;
+        StepDescriptionEditor.Text = step.Description;
+        StepInstructionsEditor.Text = step.DetailedInstructions;
+        _stepMediaUrl = step.MediaUrl;
+        _stepMediaType = step.MediaType;
+        StepMediaPreview.Source = step.MediaType == "Image"
+            ? CreateImageSource(step.MediaUrl)
+            : null;
+        StepMediaPreview.IsVisible = StepMediaPreview.Source is not null;
+        AddStepButton.Text = "Зберегти зміни кроку";
+    }
+
+    private void ClearStepForm()
+    {
         StepTitleEntry.Text = string.Empty;
         StepDescriptionEditor.Text = string.Empty;
         StepInstructionsEditor.Text = string.Empty;
         _stepMediaUrl = null;
         _stepMediaType = null;
+        _editingStepIndex = null;
+        StepMediaPreview.Source = null;
+        StepMediaPreview.IsVisible = false;
+        AddStepButton.Text = "Додати крок";
     }
 
     private async void OnSaveClicked(object? sender, EventArgs e)
     {
-        var xpValidationMessage = GetXpValidationMessage();
+        var isWorkshop = TypePicker.SelectedItem?.ToString() == "Майстер-клас";
+        var xpValidationMessage = isWorkshop ? null : GetXpValidationMessage();
         if (xpValidationMessage is not null)
         {
             await EditorModal.ShowAsync(
@@ -327,13 +396,24 @@ public partial class CourseEditorPage : ContentPage
         if (string.IsNullOrWhiteSpace(TitleEntry.Text))
             return;
 
-        decimal.TryParse(CostEntry.Text, out var cost);
+        if (isWorkshop && IsOfflineSwitch.IsToggled &&
+            string.IsNullOrWhiteSpace(LocationAddressEntry.Text))
+        {
+            await EditorModal.ShowAsync(
+                "Потрібна адреса",
+                "Для офлайн-майстер-класу вкажіть адресу проведення.",
+                "Зрозуміло",
+                string.Empty,
+                Color.FromArgb("#C86D51"));
+            return;
+        }
+
+        var costText = CostEntry.Text?.Trim().Replace(',', '.');
+        decimal.TryParse(costText, NumberStyles.Number, CultureInfo.InvariantCulture, out var cost);
         int.TryParse(DiscountEntry.Text, out var discount);
         discount = Math.Clamp(discount, 0, 90);
-        var selectedType = TypePicker.SelectedItem?.ToString();
-        var preserveLoadedType = _isEditing && selectedType == _loadedTypeSelection;
         DateTime? startDate = null;
-        if (StartModePicker.SelectedIndex == 1)
+        if (isWorkshop || StartModePicker.SelectedIndex == 1)
         {
             var selectedDate = StartDatePicker.Date.GetValueOrDefault(DateTime.Today);
             var selectedTime = StartTimePicker.Time.GetValueOrDefault(TimeSpan.Zero);
@@ -352,12 +432,8 @@ public partial class CourseEditorPage : ContentPage
             Format = FormatPicker.SelectedItem?.ToString() ?? "Онлайн",
             EstimatedMonthlyCost = cost,
             CoverImageUrl = _coverUrl,
-            IsCourse = preserveLoadedType
-                ? _loadedIsCourse
-                : selectedType != "Майстер-клас",
-            IsWorkshop = preserveLoadedType
-                ? _loadedIsWorkshop
-                : selectedType == "Майстер-клас",
+            IsCourse = !isWorkshop,
+            IsWorkshop = isWorkshop,
             IsOffline = IsOfflineSwitch.IsToggled,
             LocationAddress = IsOfflineSwitch.IsToggled
                 ? LocationAddressEntry.Text?.Trim()
@@ -366,7 +442,7 @@ public partial class CourseEditorPage : ContentPage
             Longitude = IsOfflineSwitch.IsToggled ? _longitude : null,
             StartDate = startDate,
             DiscountPercent = discount,
-            Tasks = _steps.Select((task, index) => new HobbyTaskDto
+            Tasks = isWorkshop ? [] : _steps.Select((task, index) => new HobbyTaskDto
             {
                 Id = task.Id,
                 Title = task.Title,
@@ -426,4 +502,10 @@ public partial class CourseEditorPage : ContentPage
             errors.Add("Загальна кількість балів за курс не може перевищувати 100 XP.");
         return errors.Count == 0 ? null : string.Join(Environment.NewLine, errors);
     }
+
+    private static ImageSource? CreateImageSource(string? imageUrl) =>
+        Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            ? ImageSource.FromUri(uri)
+            : null;
 }

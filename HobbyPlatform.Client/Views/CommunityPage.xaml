@@ -123,7 +123,14 @@
                                 <HorizontalStackLayout>
                                     <Button Text="♥ Подобається" Clicked="OnLikeClicked"
                                             CommandParameter="{Binding Id}" BackgroundColor="#C86D51"
-                                            TextColor="White" CornerRadius="10" />
+                                            TextColor="White" CornerRadius="10">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsLiked}" Value="True">
+                                                <Setter Property="Text" Value="♥ Подобається" />
+                                                <Setter Property="BackgroundColor" Value="#1B4332" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
                                     <Label Text="{Binding LikeCount, StringFormat='  {0} лайків'}"
                                            TextColor="#222222" VerticalOptions="Center" />
                                 </HorizontalStackLayout>

@@ -27,5 +27,14 @@ public class HobbyEntity
     [NotMapped]
     public bool IsFavorite { get; set; }
 
+    [NotMapped]
+    public bool IsSubscribed { get; set; }
+
+    [NotMapped]
+    public int ProgressPercent { get; set; }
+
+    [NotMapped]
+    public int TotalXp => Tasks?.Sum(task => task.XpReward) ?? 0;
+
     public ICollection<TaskEntity> Tasks { get; set; } = new List<TaskEntity>();
 }

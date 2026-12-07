@@ -87,7 +87,7 @@ public partial class AiAdvisorPage : ContentPage
             {
                 IsAi = true,
                 Text = result.ReplyText,
-                Recommendations = result.RecommendedHobbies
+                Recommendations = result.RecommendedHobbies ?? []
             });
             await ScrollToBottomAsync();
             _history.Add(new AiChatMessageDto { Role = "model", Text = result.ReplyText });
@@ -136,7 +136,29 @@ public partial class AiAdvisorPage : ContentPage
             {
                 CommandParameter: Guid hobbyId
             })
+            await OpenRecommendationAsync(hobbyId);
+    }
+
+    private async void OnRecommendationClicked(object? sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: Guid hobbyId })
+            await OpenRecommendationAsync(hobbyId);
+    }
+
+    private async Task OpenRecommendationAsync(Guid hobbyId)
+    {
+        try
+        {
             await Shell.Current.GoToAsync($"HobbyDetailPage?hobbyId={hobbyId}");
+        }
+        catch (Exception ex)
+        {
+            App.LogClientException($"AiAdvisorPage.OpenRecommendation ({hobbyId})", ex);
+            await DisplayAlertAsync(
+                "Не вдалося відкрити активність",
+                "Спробуйте відкрити її ще раз.",
+                "Зрозуміло");
+        }
     }
 
     private sealed class ChatMessageViewModel

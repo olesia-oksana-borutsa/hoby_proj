@@ -219,12 +219,18 @@
                                                        HeightRequest="180" Aspect="AspectFill" />
                                             </Border>
                                             <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
+                                                <Border HorizontalOptions="Start" Padding="8,3"
+                                                        StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                                        BackgroundColor="#1B4332">
+                                                    <Label Text="КУРС" TextColor="#FFFFFF"
+                                                           FontSize="10" FontAttributes="Bold" />
+                                                </Border>
                                                 <Label Text="{Binding Title}" TextColor="#222222"
                                                        FontAttributes="Bold" MaxLines="2"
                                                        LineBreakMode="TailTruncation" />
                                                 <Label Text="{Binding Category}" FontSize="12"
                                                        TextColor="#7A7A7A" />
-                                                <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                <Label Text="{Binding EstimatedMonthlyCost, Converter={StaticResource PriceToTextConverter}}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
                                             <Button Text="Редагувати"
                                                     Clicked="OnEditCreatedCourseClicked" CommandParameter="{Binding Id}"
@@ -272,7 +278,7 @@
                                                        FontSize="12" TextColor="#7A7A7A" />
                                                 <Label Text="{Binding ProgressPercent, StringFormat='Прогрес: {0}%'}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
-                                                <Label Text="{Binding Hobby.EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                <Label Text="{Binding Hobby.EstimatedMonthlyCost, Converter={StaticResource PriceToTextConverter}}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
                                             </VerticalStackLayout>
                                             <Grid.GestureRecognizers>
@@ -315,7 +321,7 @@
                                                        LineBreakMode="TailTruncation" />
                                                 <Label Text="{Binding Category}" FontSize="12"
                                                        TextColor="#7A7A7A" />
-                                                <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                <Label Text="{Binding EstimatedMonthlyCost, Converter={StaticResource PriceToTextConverter}}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
                                             </VerticalStackLayout>
                                             <Grid.GestureRecognizers>
@@ -412,12 +418,20 @@
                                                        HeightRequest="180" Aspect="AspectFill" />
                                             </Border>
                                             <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
+                                                <Border HorizontalOptions="Start" Padding="8,3"
+                                                        StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                                        BackgroundColor="#C86D51">
+                                                    <Label Text="МАЙСТЕР-КЛАС" TextColor="#FFFFFF"
+                                                           FontSize="10" FontAttributes="Bold" />
+                                                </Border>
                                                 <Label Text="{Binding Title}" TextColor="#222222"
                                                        FontAttributes="Bold" MaxLines="2"
                                                        LineBreakMode="TailTruncation" />
                                                 <Label Text="{Binding Category}" FontSize="12"
                                                        TextColor="#7A7A7A" />
-                                                <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                                <Label Text="{Binding StartDate, StringFormat='Проведення: {0:dd.MM.yyyy HH:mm}'}"
+                                                       FontSize="11" TextColor="#C86D51" />
+                                                <Label Text="{Binding EstimatedMonthlyCost, Converter={StaticResource PriceToTextConverter}}"
                                                        FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
                                             <Button Text="Редагувати"
                                                     Clicked="OnEditCreatedCourseClicked" CommandParameter="{Binding Id}"
@@ -489,9 +503,18 @@
                                                 </toolkit:MediaElement.Triggers>
                                             </toolkit:MediaElement>
                                             <HorizontalStackLayout Spacing="12">
-                                                <Label Text="{Binding LikeCount, StringFormat='♥ {0} лайків'}"
-                                                       TextColor="#C86D51"
-                                                       FontAttributes="Bold" />
+                                                <Button Text="{Binding LikeCount, StringFormat='♥ {0}'}"
+                                                        Clicked="OnCommunityPostLikeClicked"
+                                                        CommandParameter="{Binding .}"
+                                                        BackgroundColor="#C86D51" TextColor="White"
+                                                        FontSize="12" Padding="10,6" CornerRadius="10">
+                                                    <Button.Triggers>
+                                                        <DataTrigger TargetType="Button"
+                                                                     Binding="{Binding IsLiked}" Value="True">
+                                                            <Setter Property="BackgroundColor" Value="#1B4332" />
+                                                        </DataTrigger>
+                                                    </Button.Triggers>
+                                                </Button>
                                                 <Label Text="{Binding Comments.Count, StringFormat='{0} коментарів'}"
                                                        TextColor="#7A7A7A" />
                                                 <Button Text="Редагувати"

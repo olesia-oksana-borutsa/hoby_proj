@@ -162,8 +162,24 @@ public partial class CommunityPage : ContentPage
         }
         if (sender is Button button && button.CommandParameter is Guid projectId)
         {
-            await _api.ToggleCommunityLikeAsync(projectId, userId.Value);
-            await LoadPostsAsync();
+            var status = await _api.ToggleCommunityLikeAsync(projectId, userId.Value);
+            var index = -1;
+            for (var postIndex = 0; postIndex < _posts.Count; postIndex++)
+            {
+                if (_posts[postIndex].Id == projectId)
+                {
+                    index = postIndex;
+                    break;
+                }
+            }
+
+            if (status is null || index < 0)
+                return;
+
+            var post = _posts[index];
+            post.LikeCount = status.LikeCount;
+            post.IsLiked = status.IsLiked;
+            _posts[index] = post;
         }
     }
 

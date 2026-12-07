@@ -13,7 +13,7 @@ builder.Services.AddHttpClient("Nominatim", client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-// Додаємо CORS
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -33,8 +33,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
-
-app.UseCors("AllowAll");
 
 using (var scope = app.Services.CreateScope())
 {
@@ -59,7 +57,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseAuthorization();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseCors("AllowAll");
 app.MapControllers();
 
 app.Run();

@@ -111,6 +111,7 @@ public partial class HobbyDetailPage : ContentPage
         _hobby = details.Hobby;
         _hobby.Tasks ??= new List<TaskEntity>();
         _hobby.Tasks = _hobby.Tasks.OrderBy(task => task.OrderIndex).ToList();
+        var isWorkshop = _hobby.IsWorkshop;
         await LoadLocationsAsync();
         _isSubscribed = details.IsSubscribed;
         var canViewFullSteps = details.CanViewFullSteps || details.IsSubscribed ||
@@ -130,10 +131,26 @@ public partial class HobbyDetailPage : ContentPage
         PromoEntryBlock.IsVisible = _basePrice > 0;
         PromoStatusLabel.IsVisible = false;
         PromoStatusLabel.Text = string.Empty;
+        FreeCoursePromoLabel.Text = _hobby.IsWorkshop
+            ? "Цей майстер-клас безкоштовний — промокод не потрібен"
+            : "Цей курс безкоштовний — промокод не потрібен";
         FreeCoursePromoLabel.IsVisible = _basePrice <= 0;
 
         TitleLabel.Text = _hobby.Title;
         DescriptionLabel.Text = _hobby.Description;
+        ActivityTypeLabel.Text = isWorkshop ? "МАЙСТЕР-КЛАС" : "КУРС";
+        ActivityTypeBadge.BackgroundColor = Color.FromArgb(isWorkshop ? "#C86D51" : "#1B4332");
+        CourseMetricsLabel.IsVisible = !isWorkshop;
+        CourseMetricsLabel.Text = $"Кроків: {_hobby.Tasks.Count} · Нагорода: {_hobby.Tasks.Sum(task => task.XpReward)} XP";
+        WorkshopDetailsPanel.IsVisible = isWorkshop;
+        WorkshopDateLabel.Text = _hobby.StartDate.HasValue
+            ? $"Дата й час: {_hobby.StartDate.Value.ToLocalTime():dd.MM.yyyy HH:mm}"
+            : "Дату й час не вказано";
+        WorkshopAddressLabel.Text = string.IsNullOrWhiteSpace(_hobby.LocationAddress)
+            ? "Адресу не вказано"
+            : $"Адреса: {_hobby.LocationAddress}";
+        CraftMapButton.IsVisible = isWorkshop && _hobby.IsOffline &&
+            !string.IsNullOrWhiteSpace(_hobby.LocationAddress);
         CategoryLabel.Text = _hobby.Category;
         DifficultyLabel.Text = _hobby.Difficulty;
         AuthorLabel.Text = $"Автор: {details.AuthorName ?? "Не вказано"}";
@@ -150,8 +167,8 @@ public partial class HobbyDetailPage : ContentPage
         EditButton.IsVisible = _auth.CurrentUserId == _hobby.AuthorId;
         BindableLayout.SetItemsSource(StepsLayout, _hobby.Tasks);
         UpdateSubscribeButton();
-        CourseStepsBlock.IsVisible = true;
-        FinalReportBlock.IsVisible = details.IsCompleted && _isSubscribed;
+        CourseStepsBlock.IsVisible = !isWorkshop;
+        FinalReportBlock.IsVisible = !isWorkshop && details.IsCompleted && _isSubscribed;
 
         await RefreshCommentsAsync();
         ReviewCarousel.ItemsSource = _rootComments
@@ -247,11 +264,11 @@ public partial class HobbyDetailPage : ContentPage
         var authorDiscount = Math.Clamp(_hobby.DiscountPercent, 0, 100);
         var firstDiscountPrice = _basePrice * (100 - authorDiscount) / 100m;
         var finalPrice = firstDiscountPrice * (100 - _promoDiscount) / 100m;
-        OldPriceLabel.IsVisible = authorDiscount > 0 || _promoDiscount > 0;
+        OldPriceLabel.IsVisible = _basePrice > 0 && (authorDiscount > 0 || _promoDiscount > 0);
         OldPriceLabel.Text = $"{(_promoDiscount > 0 ? firstDiscountPrice : _basePrice):F0} грн";
         PriceLabel.Text = _promoDiscount > 0
             ? $"{finalPrice:F0} грн (-{_promoDiscount}%)"
-            : $"{finalPrice:F0} грн";
+            : finalPrice <= 0 ? "Безкоштовно" : $"{finalPrice:F0} грн";
         UpdateSubscribeButton(finalPrice);
     }
 
@@ -310,15 +327,27 @@ public partial class HobbyDetailPage : ContentPage
         var discountedPrice = _basePrice * (100 - authorDiscount) / 100m;
         var currentPrice = discountedPrice * (100 - _promoDiscount) / 100m;
         if (_auth.CurrentUserId == _hobby.AuthorId)
-            SubscribeButton.Text = "Ви є автором курсу";
+            SubscribeButton.Text = _hobby.IsWorkshop ? "Ви є автором майстер-класу" : "Ви є автором курсу";
         else if (_isSubscribed)
-            SubscribeButton.Text = "Ви підписані на курс";
-        else if (_basePrice <= 0)
-            SubscribeButton.Text = "Підписатися безкоштовно";
+            SubscribeButton.Text = _hobby.IsWorkshop
+                ? "Ви записані на майстер-клас"
+                : "Ви підписані на курс";
         else
-            SubscribeButton.Text = $"Підписатися за {(finalPrice ?? currentPrice):F0} грн";
+        {
+            var price = finalPrice ?? currentPrice;
+            SubscribeButton.Text = price <= 0
+                ? _hobby.IsWorkshop ? "Записатися на майстер-клас" : "Підписатися на курс"
+                : _hobby.IsWorkshop
+                    ? $"Записатися на майстер-клас за {price:F0} грн"
+                    : $"Підписатися на курс за {price:F0} грн";
+        }
 
         SubscribeButton.IsEnabled = _auth.CurrentUserId != _hobby.AuthorId && !_isSubscribed;
+    }
+
+    private async void OnCraftMapClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//CraftMapPage");
     }
 
     private async void OnSubscribeClicked(object? sender, EventArgs e)
@@ -367,9 +396,8 @@ public partial class HobbyDetailPage : ContentPage
             }
 
             _isSubscribed = true;
-            SubscribeButton.Text = "Ви підписані на курс";
-            SubscribeButton.IsEnabled = false;
-            CourseStepsBlock.IsVisible = true;
+            UpdateSubscribeButton();
+            CourseStepsBlock.IsVisible = _hobby is not null && !_hobby.IsWorkshop;
             await LoadAsync();
         }
         catch (HttpRequestException ex)

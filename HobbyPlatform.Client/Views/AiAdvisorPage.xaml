@@ -55,32 +55,52 @@
                                         <Label Text="{Binding Text}" TextColor="#222222" LineBreakMode="WordWrap"/>
                                         <CollectionView ItemsSource="{Binding Recommendations}"
                                                         IsVisible="{Binding HasRecommendations}"
-                                                        HeightRequest="178"
+                                                        HeightRequest="252"
                                                         ItemsLayout="HorizontalList">
                                             <CollectionView.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border WidthRequest="210" Margin="0,0,10,0"
-                                                            BackgroundColor="#FAF8F5" StrokeThickness="1"
-                                                            Stroke="#E5DED4" StrokeShape="RoundRectangle 14"
-                                                            Padding="8">
+                                                    <Border WidthRequest="230" Margin="0,0,10,0"
+                                                            BackgroundColor="#FFFFFF" StrokeThickness="1"
+                                                            Stroke="#E4DDD2" StrokeShape="RoundRectangle 14"
+                                                            Padding="10">
                                                         <Border.GestureRecognizers>
                                                             <TapGestureRecognizer Tapped="OnRecommendationTapped"
                                                                                   CommandParameter="{Binding Id}"/>
                                                         </Border.GestureRecognizers>
-                                                        <Grid RowDefinitions="82,Auto,Auto">
-                                                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 10"
-                                                                    BackgroundColor="#EEE7DD">
-                                                                <Image Source="{Binding CoverImageUrl}" Aspect="AspectFill"/>
-                                                            </Border>
-                                                            <Label Grid.Row="1" Text="{Binding Title}" FontAttributes="Bold"
-                                                                   FontSize="13" TextColor="#222222" MaxLines="1"
-                                                                   LineBreakMode="TailTruncation" Margin="0,6,0,0"/>
-                                                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                                                <Label Text="{Binding Category}" FontSize="11" TextColor="#7A7A7A"/>
-                                                                <Label Grid.Column="1" Text="{Binding Price, StringFormat='{0:N0} грн'}"
-                                                                       FontSize="12" FontAttributes="Bold" TextColor="#C86D51"/>
+                                                        <VerticalStackLayout Spacing="6">
+                                                            <Image Source="{Binding CoverImageUrl}" HeightRequest="72"
+                                                                   Aspect="AspectFill" />
+                                                            <HorizontalStackLayout Spacing="6">
+                                                                <Border IsVisible="{Binding IsCourse}"
+                                                                        BackgroundColor="#1B4332" StrokeThickness="0"
+                                                                        StrokeShape="RoundRectangle 7" Padding="7,3">
+                                                                    <Label Text="КУРС" TextColor="#FFFFFF"
+                                                                           FontSize="10" FontAttributes="Bold" />
+                                                                </Border>
+                                                                <Border IsVisible="{Binding IsWorkshop}"
+                                                                        BackgroundColor="#C86D51" StrokeThickness="0"
+                                                                        StrokeShape="RoundRectangle 7" Padding="7,3">
+                                                                    <Label Text="МАЙСТЕР-КЛАС" TextColor="#FFFFFF"
+                                                                           FontSize="10" FontAttributes="Bold" />
+                                                                </Border>
+                                                            </HorizontalStackLayout>
+                                                            <Label Text="{Binding Title}" FontAttributes="Bold"
+                                                                   FontSize="14" TextColor="#222222" MaxLines="2"
+                                                                   LineBreakMode="TailTruncation" />
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <Label Text="{Binding Category}" FontSize="11"
+                                                                       TextColor="#7A7A7A" />
+                                                                <Label Grid.Column="1"
+                                                                       Text="{Binding Price, Converter={StaticResource PriceToTextConverter}}"
+                                                                       FontSize="12" FontAttributes="Bold"
+                                                                       TextColor="#1B4332" />
                                                             </Grid>
-                                                        </Grid>
+                                                            <Button Text="Переглянути" Clicked="OnRecommendationClicked"
+                                                                    CommandParameter="{Binding Id}"
+                                                                    BackgroundColor="#1B4332" TextColor="#FFFFFF"
+                                                                    CornerRadius="9" Padding="12,7"
+                                                                    HeightRequest="38" />
+                                                        </VerticalStackLayout>
                                                     </Border>
                                                 </DataTemplate>
                                             </CollectionView.ItemTemplate>

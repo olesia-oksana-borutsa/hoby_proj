@@ -21,6 +21,7 @@ public class HobbyCardDto
     public string Description { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public string? CoverImageUrl { get; set; }
+    public bool IsCourse { get; set; }
     public bool IsWorkshop { get; set; }
     public bool IsOffline { get; set; }
 }

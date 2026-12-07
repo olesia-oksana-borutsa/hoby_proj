@@ -7,105 +7,106 @@
              BackgroundColor="#FAF8F5"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
-
     <Grid RowDefinitions="Auto,*">
         <controls:NavigationHeader Grid.Row="0" SelectedTab="MainPage" />
         <Grid Grid.Row="1">
-        <controls:DecorativeSidePattern ZIndex="-1" />
-        <ScrollView x:Name="PageContent" MaximumWidthRequest="1140"
-                    HorizontalOptions="Center">
-        <VerticalStackLayout Padding="20" Spacing="20">
-
-            <!-- Заголовок -->
-            <Label Text="Знайди своє нове хобі"
-                   FontSize="24" 
-                   FontAttributes="Bold" 
-                   TextColor="#222222" />
-
-            <!-- Пошуковий рядок (обгорнутий в Border для заокруглення) -->
-            <Border Style="{StaticResource CraftCardBorderStyle}" StrokeShape="RoundRectangle 10"
-                    StrokeThickness="0"
-                    BackgroundColor="White"
-                    Padding="2">
-                <SearchBar x:Name="HobbySearchBar"
-                           Placeholder="Пошук (наприклад: сопілка, малювання)..."
-                           SearchButtonPressed="OnSearchClicked"
-                           BackgroundColor="Transparent"
-                           TextColor="#222222"
-                           PlaceholderColor="#7A7A7A"/>
-            </Border>
-
-            <Button Text="Оновити каталог"
-                    Clicked="OnLoadHobbiesClicked"
-                    BackgroundColor="#1B4332"
-                    TextColor="White"
-                    CornerRadius="10"/>
-
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                <Picker x:Name="CategoryFilterPicker" Title="Категорія" BackgroundColor="#FFFFFF"
-                        TextColor="#222222" TitleColor="#7A7A7A" SelectedIndexChanged="OnFilterChanged">
-                    <Picker.Items>
-                        <x:String>Усі категорії</x:String>
-                        <x:String>Малювання та живопис</x:String>
-                        <x:String>Плетіння та рукоділля</x:String>
-                        <x:String>Писанкарство</x:String>
-                        <x:String>Музика та вокал</x:String>
-                        <x:String>Кераміка та ліплення</x:String>
-                        <x:String>Кулінарія та випічка</x:String>
-                        <x:String>3D-моделювання та дизайн</x:String>
-                        <x:String>Спорт та танці</x:String>
-                        <x:String>Садівництво</x:String>
-                        <x:String>Фотографія</x:String>
-                    </Picker.Items>
-                </Picker>
-                <Picker x:Name="DifficultyFilterPicker" Grid.Column="1" Title="Складність"
-                        BackgroundColor="#FFFFFF" TextColor="#222222" TitleColor="#7A7A7A"
-                        SelectedIndex="0" SelectedIndexChanged="OnFilterChanged">
-                    <Picker.Items>
-                        <x:String>Усі рівні</x:String>
-                        <x:String>Початковий</x:String>
-                        <x:String>Середній</x:String>
-                        <x:String>Просунутий</x:String>
-                    </Picker.Items>
-                </Picker>
-                <Picker x:Name="FormatFilterPicker" Grid.Column="2" Title="Формат"
-                        BackgroundColor="#FFFFFF" TextColor="#222222" TitleColor="#7A7A7A"
-                        SelectedIndex="0" SelectedIndexChanged="OnFilterChanged">
-                    <Picker.Items>
-                        <x:String>Усі формати</x:String>
-                        <x:String>Онлайн</x:String>
-                        <x:String>Офлайн</x:String>
-                        <x:String>Індивідуально</x:String>
-                        <x:String>У групі</x:String>
-                    </Picker.Items>
-                </Picker>
-            </Grid>
-
-            <Label x:Name="StatusLabel"
-                   TextColor="#7A7A7A"
-                   IsVisible="False"/>
-
-            <!-- Каталог -->
-            <CollectionView x:Name="HobbiesCollectionView" SelectionMode="Single" SelectionChanged="OnHobbySelected">
+            <controls:DecorativeSidePattern ZIndex="-1" />
+            <CollectionView x:Name="PageContent" SelectionMode="Single"
+                            SelectionChanged="OnHobbySelected">
+                <CollectionView.Header>
+                    <VerticalStackLayout Padding="20,20,20,0" Spacing="20">
+                        <Label Text="Знайди своє нове хобі" FontSize="24"
+                               FontAttributes="Bold" TextColor="#222222" />
+                        <Border Style="{StaticResource CraftCardBorderStyle}"
+                                StrokeShape="RoundRectangle 10" StrokeThickness="0"
+                                BackgroundColor="White" Padding="2">
+                            <SearchBar x:Name="HobbySearchBar"
+                                       Placeholder="Пошук (наприклад: сопілка, малювання)..."
+                                       SearchButtonPressed="OnSearchClicked"
+                                       BackgroundColor="Transparent" TextColor="#222222"
+                                       PlaceholderColor="#7A7A7A" />
+                        </Border>
+                        <Button Text="Оновити каталог" Clicked="OnLoadHobbiesClicked"
+                                BackgroundColor="#1B4332" TextColor="White" CornerRadius="10" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Picker x:Name="CategoryFilterPicker" Title="Категорія"
+                                    BackgroundColor="#FFFFFF" TextColor="#222222"
+                                    TitleColor="#7A7A7A" SelectedIndexChanged="OnFilterChanged">
+                                <Picker.Items>
+                                    <x:String>Усі категорії</x:String>
+                                    <x:String>Малювання та живопис</x:String>
+                                    <x:String>Плетіння та рукоділля</x:String>
+                                    <x:String>Писанкарство</x:String>
+                                    <x:String>Музика та вокал</x:String>
+                                    <x:String>Кераміка та ліплення</x:String>
+                                    <x:String>Кулінарія та випічка</x:String>
+                                    <x:String>3D-моделювання та дизайн</x:String>
+                                    <x:String>Спорт та танці</x:String>
+                                    <x:String>Садівництво</x:String>
+                                    <x:String>Фотографія</x:String>
+                                </Picker.Items>
+                            </Picker>
+                            <Picker x:Name="DifficultyFilterPicker" Grid.Column="1"
+                                    Title="Складність" BackgroundColor="#FFFFFF"
+                                    TextColor="#222222" TitleColor="#7A7A7A"
+                                    SelectedIndex="0" SelectedIndexChanged="OnFilterChanged">
+                                <Picker.Items>
+                                    <x:String>Усі рівні</x:String>
+                                    <x:String>Початковий</x:String>
+                                    <x:String>Середній</x:String>
+                                    <x:String>Просунутий</x:String>
+                                </Picker.Items>
+                            </Picker>
+                            <Picker x:Name="FormatFilterPicker" Grid.Column="2" Title="Формат"
+                                    BackgroundColor="#FFFFFF" TextColor="#222222"
+                                    TitleColor="#7A7A7A" SelectedIndex="0"
+                                    SelectedIndexChanged="OnFilterChanged">
+                                <Picker.Items>
+                                    <x:String>Усі формати</x:String>
+                                    <x:String>Онлайн</x:String>
+                                    <x:String>Офлайн</x:String>
+                                    <x:String>Індивідуально</x:String>
+                                    <x:String>У групі</x:String>
+                                </Picker.Items>
+                            </Picker>
+                        </Grid>
+                        <Label x:Name="StatusLabel" TextColor="#7A7A7A" IsVisible="False" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="3"
                                      HorizontalItemSpacing="14" VerticalItemSpacing="14" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource CraftCardBorderStyle}" Margin="0"
-                                StrokeShape="RoundRectangle 14"
-                                StrokeThickness="0"
-                                BackgroundColor="#FFFFFF"
-                                Padding="0">
-                            <Grid RowDefinitions="190,Auto" RowSpacing="0">
-                                <Border Grid.Row="0" StrokeShape="RoundRectangle 14,14,0,0" StrokeThickness="0">
+                        <Border Style="{StaticResource CraftCardBorderStyle}" Margin="0,0,0,8"
+                                StrokeShape="RoundRectangle 14" StrokeThickness="0"
+                                BackgroundColor="#FFFFFF" Padding="0">
+                            <Grid RowDefinitions="190,Auto">
+                                <Border Grid.Row="0" StrokeShape="RoundRectangle 14,14,0,0"
+                                        StrokeThickness="0">
                                     <Grid BackgroundColor="#E7F2EB">
-                                        <Label Text="{Binding Category}" FontAttributes="Bold" FontSize="14"
-                                               TextColor="#1B4332" HorizontalOptions="Center" VerticalOptions="Center" />
-                                        <Image Source="{Binding CoverImageUrl}"
-                                               Aspect="AspectFill"
+                                        <Label Text="{Binding Category}" FontAttributes="Bold"
+                                               FontSize="14" TextColor="#1B4332"
+                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                        <Image Source="{Binding CoverImageUrl}" Aspect="AspectFill"
                                                HeightRequest="190" />
+                                        <Border HorizontalOptions="Start" VerticalOptions="Start"
+                                                Margin="8" Padding="9,4" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 8"
+                                                BackgroundColor="#1B4332"
+                                                IsVisible="{Binding IsCourse}">
+                                            <Label Text="КУРС" TextColor="White" FontSize="11"
+                                                   FontAttributes="Bold" />
+                                        </Border>
+                                        <Border HorizontalOptions="Start" VerticalOptions="Start"
+                                                Margin="8" Padding="9,4" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 8"
+                                                BackgroundColor="#C86D51"
+                                                IsVisible="{Binding IsWorkshop}">
+                                            <Label Text="МАЙСТЕР-КЛАС" TextColor="White" FontSize="11"
+                                                   FontAttributes="Bold" />
+                                        </Border>
                                         <Border WidthRequest="34" HeightRequest="34"
                                                 StrokeThickness="0" StrokeShape="RoundRectangle 17"
                                                 BackgroundColor="#FFFFFF" HorizontalOptions="End"
@@ -115,7 +116,8 @@
                                                   Fill="Transparent" Stroke="#1B4332" StrokeThickness="1.8"
                                                   HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Path.Triggers>
-                                                    <DataTrigger TargetType="Path" Binding="{Binding IsFavorite}" Value="True">
+                                                    <DataTrigger TargetType="Path" Binding="{Binding IsFavorite}"
+                                                                 Value="True">
                                                         <Setter Property="Fill" Value="#1B4332" />
                                                         <Setter Property="Stroke" Value="#1B4332" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
@@ -129,14 +131,51 @@
                                         </Border>
                                     </Grid>
                                 </Border>
-                                <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="5">
+                                <VerticalStackLayout Grid.Row="1" Padding="10,10,10,14" Spacing="6">
                                     <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
                                            TextColor="#222222" MaxLines="2"
                                            LineBreakMode="TailTruncation" />
                                     <Label Text="{Binding Category}" FontSize="11" TextColor="#7A7A7A"
                                            MaxLines="1" LineBreakMode="TailTruncation" />
-                                    <Label Text="{Binding EstimatedMonthlyCost, StringFormat='{0:F0} грн/міс'}"
+                                    <Label Text="{Binding EstimatedMonthlyCost, Converter={StaticResource PriceToTextConverter}}"
                                            FontSize="12" TextColor="#1B4332" FontAttributes="Bold" />
+                                    <VerticalStackLayout IsVisible="{Binding IsCourse}" Spacing="4">
+                                        <Label Text="{Binding Tasks.Count, StringFormat='Кроків: {0}'}"
+                                               FontSize="11" TextColor="#7A7A7A" />
+                                        <Label Text="{Binding TotalXp, StringFormat='Нагорода: {0} XP'}"
+                                               FontSize="11" TextColor="#1B4332" FontAttributes="Bold" />
+                                        <VerticalStackLayout IsVisible="{Binding IsSubscribed}" Spacing="2">
+                                            <Label Text="{Binding ProgressPercent, StringFormat='Прогрес: {0}%'}"
+                                                   FontSize="11" TextColor="#1B4332" />
+                                            <ProgressBar Progress="{Binding ProgressPercent, Converter={StaticResource PercentToProgressConverter}}"
+                                                         ProgressColor="#1B4332" />
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout IsVisible="{Binding IsWorkshop}" Spacing="3">
+                                        <Label Text="{Binding StartDate, StringFormat='Проведення: {0:dd.MM.yyyy HH:mm}'}"
+                                               FontSize="11" TextColor="#C86D51" FontAttributes="Bold" />
+                                        <Label Text="{Binding LocationAddress}" FontSize="11"
+                                               TextColor="#7A7A7A" MaxLines="2" />
+                                    </VerticalStackLayout>
+                                    <Button Text="Підписатися на курс" Clicked="OnActivityActionClicked"
+                                            CommandParameter="{Binding .}" BackgroundColor="#1B4332"
+                                            TextColor="White" CornerRadius="8" FontSize="12"
+                                            HeightRequest="40" Padding="12,8">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsWorkshop}"
+                                                         Value="True">
+                                                <Setter Property="Text" Value="Записатися на майстер-клас" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsSubscribed}"
+                                                         Value="True">
+                                                <Setter Property="Text" Value="Відкрити" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                    <Button Text="Мапа крафту" Clicked="OnCraftMapClicked"
+                                            IsVisible="{Binding IsWorkshop}" BackgroundColor="#C86D51"
+                                            TextColor="White" CornerRadius="8" FontSize="12"
+                                            HeightRequest="40" Padding="12,8" />
                                 </VerticalStackLayout>
                             </Grid>
                             <Border.GestureRecognizers>
@@ -146,10 +185,6 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-
-        </VerticalStackLayout>
-        </ScrollView>
         </Grid>
     </Grid>
-
 </ContentPage>
