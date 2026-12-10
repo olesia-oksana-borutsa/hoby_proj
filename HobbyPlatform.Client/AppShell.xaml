@@ -6,12 +6,12 @@
     xmlns:local="clr-namespace:HobbyPlatform.Client"
     xmlns:views="clr-namespace:HobbyPlatform.Client.Views"
     Shell.FlyoutBehavior="Disabled"
-    Shell.BackgroundColor="#FAF8F5"
-    Shell.ForegroundColor="#1B4332"
-    Shell.TitleColor="#1B4332"
+    Shell.BackgroundColor="{StaticResource PageBackground}"
+    Shell.ForegroundColor="{StaticResource Primary}"
+    Shell.TitleColor="{StaticResource MainText}"
     Shell.TabBarBackgroundColor="#FFFFFF"
-    Shell.TabBarTitleColor="#1B4332"
-    Shell.TabBarUnselectedColor="#7A7A7A"
+    Shell.TabBarTitleColor="{StaticResource Primary}"
+    Shell.TabBarUnselectedColor="{StaticResource PlaceholderText}"
     Shell.TabBarIsVisible="False"
     Title="HobbyPlatform">
 

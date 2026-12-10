@@ -1,37 +1,53 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
-<ResourceDictionary 
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
-
+    <!-- ===== Оригінальні ключі (збережені) ===== -->
     <Color x:Key="Primary">#1B4332</Color>
     <Color x:Key="Accent">#C86D51</Color>
-    <Color x:Key="PageBackground">#FAF8F5</Color>
+    <Color x:Key="PageBackground">#F7F4EC</Color>
     <Color x:Key="CardBackground">#FFFFFF</Color>
-    <Color x:Key="MainText">#222222</Color>
-    <Color x:Key="PlaceholderText">#7A7A7A</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
-    <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <Color x:Key="MainText">#1E2622</Color>
+    <Color x:Key="PlaceholderText">#6B7A71</Color>
+    <Color x:Key="PrimaryDark">#8FC1A5</Color>
+    <Color x:Key="PrimaryDarkText">#10231A</Color>
+    <Color x:Key="Secondary">#D7E4DA</Color>
+    <Color x:Key="SecondaryDarkText">#7FB69A</Color>
+    <Color x:Key="Tertiary">#2D6A4F</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
-    <Color x:Key="Magenta">#D600AA</Color>
-    <Color x:Key="MidnightBlue">#190649</Color>
-    <Color x:Key="OffBlack">#1f1f1f</Color>
+    <Color x:Key="Magenta">#2D6A4F</Color>
+    <Color x:Key="MidnightBlue">#123124</Color>
+    <Color x:Key="OffBlack">#1A211D</Color>
 
-    <Color x:Key="Gray100">#E1E1E1</Color>
-    <Color x:Key="Gray200">#C8C8C8</Color>
-    <Color x:Key="Gray300">#ACACAC</Color>
-    <Color x:Key="Gray400">#919191</Color>
-    <Color x:Key="Gray500">#6E6E6E</Color>
-    <Color x:Key="Gray600">#404040</Color>
-    <Color x:Key="Gray900">#212121</Color>
-    <Color x:Key="Gray950">#141414</Color>
+    <Color x:Key="Gray100">#E8ECE9</Color>
+    <Color x:Key="Gray200">#D3DAD5</Color>
+    <Color x:Key="Gray300">#B4BEB7</Color>
+    <Color x:Key="Gray400">#94A09A</Color>
+    <Color x:Key="Gray500">#6E7B74</Color>
+    <Color x:Key="Gray600">#46524B</Color>
+    <Color x:Key="Gray900">#232B26</Color>
+    <Color x:Key="Gray950">#151B17</Color>
 
+    <!-- ===== Нові токени: Sage / Emerald / Warm Cream ===== -->
+    <Color x:Key="Emerald">#2D6A4F</Color>
+    <Color x:Key="EmeraldLight">#40916C</Color>
+    <Color x:Key="Sage50">#F2F7F3</Color>
+    <Color x:Key="Sage100">#E9F2EC</Color>
+    <Color x:Key="Sage200">#D7E4DA</Color>
+    <Color x:Key="Sage300">#B7D3C1</Color>
+    <Color x:Key="Sage500">#74A68A</Color>
+    <Color x:Key="Cream">#F7F4EC</Color>
+    <Color x:Key="CreamDeep">#EFEADB</Color>
+    <Color x:Key="Sand">#E8DCC2</Color>
+    <Color x:Key="CardBorder">#E1E8E2</Color>
+    <Color x:Key="CardBorderStrong">#CBD9CF</Color>
+    <Color x:Key="TextSecondary">#55645B</Color>
+    <Color x:Key="GlassWhite">#D9FFFFFF</Color>
+
+    <!-- ===== Оригінальні кисті (збережені) ===== -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
@@ -46,4 +62,48 @@
     <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
     <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
     <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+
+    <!-- ===== Нові кисті ===== -->
+    <SolidColorBrush x:Key="CardBorderBrush" Color="{StaticResource CardBorder}"/>
+    <SolidColorBrush x:Key="CardBorderStrongBrush" Color="{StaticResource CardBorderStrong}"/>
+    <SolidColorBrush x:Key="Sage200Brush" Color="{StaticResource Sage200}"/>
+
+    <!-- Фон сторінок: теплий крем, що в правому нижньому куті м'яко переходить у шавлію -->
+    <LinearGradientBrush x:Key="PageBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FBF9F4" Offset="0.0"/>
+        <GradientStop Color="#F6F2E8" Offset="0.55"/>
+        <GradientStop Color="#EDF3EA" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <!-- М'які «світлові плями» (радіальні градієнти, що згасають до прозорого) -->
+    <RadialGradientBrush x:Key="GlowSageBrush" Center="0.5,0.5" Radius="0.5">
+        <GradientStop Color="#70A9D4BB" Offset="0.0"/>
+        <GradientStop Color="#30A9D4BB" Offset="0.55"/>
+        <GradientStop Color="#00A9D4BB" Offset="1.0"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="GlowSandBrush" Center="0.5,0.5" Radius="0.5">
+        <GradientStop Color="#70EBDDB8" Offset="0.0"/>
+        <GradientStop Color="#30EBDDB8" Offset="0.55"/>
+        <GradientStop Color="#00EBDDB8" Offset="1.0"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="GlowEmeraldBrush" Center="0.5,0.5" Radius="0.5">
+        <GradientStop Color="#442D6A4F" Offset="0.0"/>
+        <GradientStop Color="#182D6A4F" Offset="0.55"/>
+        <GradientStop Color="#002D6A4F" Offset="1.0"/>
+    </RadialGradientBrush>
+
+    <!-- Герой-банер -->
+    <LinearGradientBrush x:Key="HeroBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1B4332" Offset="0.0"/>
+        <GradientStop Color="#2D6A4F" Offset="0.65"/>
+        <GradientStop Color="#355F4A" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <!-- Бічна навігаційна панель (світла, щоб текст пунктів лишався читабельним) -->
+    <LinearGradientBrush x:Key="SidebarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#EEF4EF" Offset="1.0"/>
+    </LinearGradientBrush>
 </ResourceDictionary>

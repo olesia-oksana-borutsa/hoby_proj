@@ -6,7 +6,7 @@
              xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.UserPublicProfilePage"
              Title="Профіль користувача"
-             BackgroundColor="#FAF8F5"
+             Background="{StaticResource PageBackgroundBrush}"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
     <ContentPage.Resources>
@@ -16,15 +16,16 @@
     <Grid RowDefinitions="Auto,*">
         <controls:NavigationHeader Grid.Row="0" />
         <Grid Grid.Row="1">
-            <controls:DecorativeSidePattern ZIndex="-1" />
-            <ScrollView x:Name="ProfileContent" IsVisible="False">
-                <VerticalStackLayout MaximumWidthRequest="1140" HorizontalOptions="Center"
-                                     Padding="20" Spacing="22">
+            <ScrollView x:Name="ProfileContent" IsVisible="False"
+                        MaximumWidthRequest="1140" HorizontalOptions="Center">
+                <VerticalStackLayout Padding="24" Spacing="22"
+                                     HorizontalOptions="Fill">
                     <Border Style="{StaticResource CraftCardBorderStyle}" Padding="22"
                             StrokeThickness="0" StrokeShape="RoundRectangle 18"
-                            BackgroundColor="#FFFFFF">
-                        <VerticalStackLayout Spacing="16">
-                            <HorizontalStackLayout Spacing="18">
+                            BackgroundColor="#FFFFFF" HorizontalOptions="Fill">
+                        <Grid ColumnDefinitions="1.35*,0.65*" ColumnSpacing="28">
+                            <HorizontalStackLayout Grid.Column="0" Spacing="18"
+                                                   VerticalOptions="Center">
                                 <Border WidthRequest="96" HeightRequest="96" Stroke="#1B4332"
                                         StrokeThickness="1" StrokeShape="RoundRectangle 48"
                                         BackgroundColor="#1B4332" VerticalOptions="Start">
@@ -35,7 +36,8 @@
                                         <Image x:Name="AvatarImage" Aspect="AspectFill" />
                                     </Grid>
                                 </Border>
-                                <VerticalStackLayout Spacing="7" HorizontalOptions="Fill">
+                                <VerticalStackLayout Spacing="7" HorizontalOptions="Fill"
+                                                     MaximumWidthRequest="620">
                                     <Label x:Name="FullNameLabel" FontSize="23" FontAttributes="Bold"
                                            TextColor="#222222" />
                                     <Label x:Name="OccupationLabel" TextColor="#8A8175" />
@@ -45,9 +47,11 @@
                                            LineBreakMode="WordWrap" />
                                 </VerticalStackLayout>
                             </HorizontalStackLayout>
-                            <Border Padding="18" StrokeThickness="0"
-                                    StrokeShape="RoundRectangle 14" BackgroundColor="#FAF8F5">
-                                <VerticalStackLayout Spacing="10">
+                            <VerticalStackLayout Grid.Column="1" Spacing="12"
+                                                 VerticalOptions="Center">
+                                <Border Padding="18" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 14" BackgroundColor="#FAF8F5">
+                                    <VerticalStackLayout Spacing="10">
                                     <Border HorizontalOptions="Start" BackgroundColor="#1B4332"
                                             Padding="10,5" StrokeThickness="0"
                                             StrokeShape="RoundRectangle 12">
@@ -57,9 +61,8 @@
                                     <ProgressBar x:Name="XpProgress" ProgressColor="#C86D51" />
                                     <Label x:Name="XpLabel" TextColor="#1B4332"
                                            FontAttributes="Bold" />
-                                </VerticalStackLayout>
-                            </Border>
-                            <VerticalStackLayout Spacing="12">
+                                    </VerticalStackLayout>
+                                </Border>
                                 <HorizontalStackLayout Spacing="18">
                                     <Label x:Name="FollowersCountLabel" TextColor="#222222"
                                            FontAttributes="Bold" />
@@ -75,13 +78,14 @@
                                 <Label x:Name="ActionStatusLabel" IsVisible="False"
                                        TextColor="#C86D51" />
                             </VerticalStackLayout>
-                        </VerticalStackLayout>
+                        </Grid>
                     </Border>
 
                     <Border x:Name="ChatPanel" IsVisible="False"
                             Style="{StaticResource CraftCardBorderStyle}" Padding="16"
                             StrokeThickness="1" Stroke="#E4DDD2"
-                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF">
+                            StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF"
+                            HorizontalOptions="Fill">
                         <VerticalStackLayout Spacing="10">
                             <HorizontalStackLayout Spacing="12">
                                 <Label Text="Діалог з автором" FontSize="18"
@@ -218,7 +222,7 @@
                             </BindableLayout.EmptyView>
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <Border MaximumWidthRequest="560" HorizontalOptions="Center"
+                                    <Border HorizontalOptions="Fill"
                                             Padding="14" StrokeThickness="0"
                                             StrokeShape="RoundRectangle 16" BackgroundColor="#FFFFFF"
                                             Style="{StaticResource CraftCardBorderStyle}">

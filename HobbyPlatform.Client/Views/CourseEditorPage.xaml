@@ -4,33 +4,51 @@
              x:Class="HobbyPlatform.Client.Views.CourseEditorPage"
              xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              Title="Курс / майстер-клас"
-             BackgroundColor="#FAF8F5"
+             Background="{StaticResource PageBackgroundBrush}"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
-    <Grid>
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="14"
-                             HorizontalOptions="Center"
-                             WidthRequest="860"
+    <Grid RowDefinitions="Auto,*">
+        <controls:NavigationHeader Grid.Row="0" />
+        <ScrollView Grid.Row="1">
+        <VerticalStackLayout Padding="24,20,24,32" Spacing="16"
+                             HorizontalOptions="Fill"
                              MaximumWidthRequest="860">
-            <Label Text="Створити активність" FontSize="24" FontAttributes="Bold" TextColor="#1B4332" />
+            <Label x:Name="PageTitleLabel" Text="Створити активність" FontSize="26"
+                   FontAttributes="Bold" TextColor="#1B4332" />
+            <Label Text="Заповніть основну інформацію, адресу проведення та кроки активності."
+                   TextColor="#7A7A7A" Margin="0,-10,0,4" />
+            <Border Padding="18" StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                    BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="14">
             <Label Text="Тип активності" FontAttributes="Bold" TextColor="#222222" />
-            <Picker x:Name="TypePicker" Title="Оберіть тип" BackgroundColor="#FFFFFF"
-                    TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0"
-                    SelectedIndexChanged="OnActivityTypeChanged">
-                <Picker.Items>
-                    <x:String>Курс</x:String>
-                    <x:String>Майстер-клас</x:String>
-                </Picker.Items>
-            </Picker>
+            <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                <Picker x:Name="TypePicker" Title="Оберіть тип" BackgroundColor="Transparent"
+                        TextColor="#222222" TitleColor="#8A8175" SelectedIndex="0"
+                        SelectedIndexChanged="OnActivityTypeChanged">
+                    <Picker.Items>
+                        <x:String>Курс</x:String>
+                        <x:String>Майстер-клас</x:String>
+                    </Picker.Items>
+                </Picker>
+            </Border>
 
-            <Entry x:Name="TitleEntry" Placeholder="Назва" BackgroundColor="#FFFFFF"
-                   TextColor="#222222" PlaceholderColor="#7A7A7A" />
-            <Editor x:Name="DescriptionEditor" Placeholder="Опис або програма / план зустрічі"
-                    BackgroundColor="#FFFFFF"
-                    TextColor="#222222" PlaceholderColor="#7A7A7A" AutoSize="TextChanges" MinimumHeightRequest="100" />
-            <Picker x:Name="CategoryPicker" Title="Категорія" BackgroundColor="#FFFFFF"
-                    TextColor="#222222" TitleColor="#7A7A7A">
+            <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                <Entry x:Name="TitleEntry" Placeholder="Назва" BackgroundColor="Transparent"
+                       TextColor="#222222" PlaceholderColor="#8A8175" />
+            </Border>
+            <Border Padding="10,6" Stroke="#D8D0C5" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                <Editor x:Name="DescriptionEditor" Placeholder="Опис або програма / план зустрічі"
+                        BackgroundColor="Transparent"
+                        TextColor="#222222" PlaceholderColor="#8A8175"
+                        AutoSize="TextChanges" MinimumHeightRequest="100" />
+            </Border>
+            <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                <Picker x:Name="CategoryPicker" Title="Категорія" BackgroundColor="Transparent"
+                        TextColor="#222222" TitleColor="#8A8175">
                 <Picker.Items>
                     <x:String>Малювання та живопис</x:String>
                     <x:String>Плетіння та рукоділля</x:String>
@@ -43,24 +61,31 @@
                     <x:String>Садівництво</x:String>
                     <x:String>Фотографія</x:String>
                 </Picker.Items>
-            </Picker>
-            <Picker x:Name="DifficultyPicker" Title="Складність" BackgroundColor="#FFFFFF"
-                    TextColor="#222222" TitleColor="#7A7A7A">
+                </Picker>
+            </Border>
+            <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                <Picker x:Name="DifficultyPicker" Title="Складність" BackgroundColor="Transparent"
+                        TextColor="#222222" TitleColor="#8A8175">
                 <Picker.Items>
                     <x:String>Початковий</x:String>
                     <x:String>Середній</x:String>
                     <x:String>Просунутий</x:String>
                 </Picker.Items>
-            </Picker>
-            <Picker x:Name="FormatPicker" Title="Формат" BackgroundColor="#FFFFFF"
-                    TextColor="#222222" TitleColor="#7A7A7A">
+                </Picker>
+            </Border>
+            <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                <Picker x:Name="FormatPicker" Title="Формат" BackgroundColor="Transparent"
+                        TextColor="#222222" TitleColor="#8A8175">
                 <Picker.Items>
                     <x:String>Онлайн</x:String>
                     <x:String>Офлайн</x:String>
                     <x:String>Індивідуально</x:String>
                     <x:String>У групі</x:String>
                 </Picker.Items>
-            </Picker>
+                </Picker>
+            </Border>
             <Border Padding="12" Stroke="#1B4332" StrokeThickness="1"
                     StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -79,25 +104,29 @@
                     StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Адреса проведення" FontAttributes="Bold" TextColor="#1B4332" />
-                    <Entry x:Name="LocationAddressEntry"
-                           Placeholder="Введіть місто, вулицю та номер будинку, наприклад: Львів, вул. Вірменська, 15"
-                           BackgroundColor="#FFFFFF" TextColor="#222222"
-                           PlaceholderColor="#7A7A7A"
-                           TextChanged="OnLocationAddressChanged" />
+                    <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                        <Entry x:Name="LocationAddressEntry"
+                               Placeholder="Введіть місто, вулицю та номер будинку"
+                               BackgroundColor="Transparent" TextColor="#222222"
+                               PlaceholderColor="#7A7A7A"
+                               TextChanged="OnLocationAddressChanged" />
+                    </Border>
                     <Border x:Name="AddressSuggestionsPanel" IsVisible="False"
-                            Padding="4" Stroke="#EAE5DC" StrokeThickness="1"
-                            StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF">
+                            Padding="4" Stroke="#D8D0C5" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 12" BackgroundColor="#FFFFFF">
                         <VerticalStackLayout Spacing="6">
                             <Label x:Name="AddressSuggestionsStatusLabel" IsVisible="False"
                                    Padding="8" FontSize="12" TextColor="#7A7A7A" />
                             <CollectionView x:Name="AddressSuggestionsView"
-                                            HeightRequest="0"
+                                            HeightRequest="0" MaximumHeightRequest="210"
                                             SelectionMode="Single"
                                             SelectionChanged="OnAddressSuggestionSelected">
                                 <CollectionView.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="10,8" StrokeThickness="0"
-                                                BackgroundColor="#FFFFFF">
+                                        <Border Padding="12,9" Margin="2"
+                                                StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                                BackgroundColor="#FAF8F5">
                                             <Label Text="{Binding Address}" TextColor="#222222"
                                                    FontSize="14" />
                                         </Border>
@@ -110,10 +139,34 @@
                            FontSize="12" TextColor="#7A7A7A" />
                 </VerticalStackLayout>
             </Border>
-            <Entry x:Name="CostEntry" Placeholder="Разова ціна (грн)" Keyboard="Numeric"
-                   BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
-            <Entry x:Name="DiscountEntry" Placeholder="Акційна знижка від автора (%)" Keyboard="Numeric"
-                   BackgroundColor="#FFFFFF" TextColor="#222222" PlaceholderColor="#7A7A7A" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Padding="18" StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                    BackgroundColor="#FFFFFF">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="Вартість і знижка" FontSize="18" FontAttributes="Bold"
+                           TextColor="#1B4332" />
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Ціна" FontAttributes="Bold" TextColor="#222222" />
+                        <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                            <Entry x:Name="CostEntry" Placeholder="Наприклад: 400 грн"
+                                   Keyboard="Numeric" BackgroundColor="Transparent"
+                                   TextColor="#222222" PlaceholderColor="#8A8175" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Знижка" FontAttributes="Bold" TextColor="#222222" />
+                        <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                            <Entry x:Name="DiscountEntry" Placeholder="Наприклад: 15%"
+                                   Keyboard="Numeric" BackgroundColor="Transparent"
+                                   TextColor="#222222" PlaceholderColor="#8A8175" />
+                        </Border>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
 
             <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
                 <VerticalStackLayout x:Name="CourseStartPanel" Spacing="10">
@@ -121,14 +174,17 @@
                            FontAttributes="Bold" TextColor="#222222" />
                     <Label x:Name="StartModeHeading" Text="Доступність курсу"
                            FontAttributes="Bold" TextColor="#222222" />
-                    <Picker x:Name="StartModePicker" Title="Доступність" BackgroundColor="#FFFFFF"
-                            TextColor="#222222" TitleColor="#7A7A7A" SelectedIndex="0"
-                            SelectedIndexChanged="OnStartModeChanged">
-                        <Picker.Items>
-                            <x:String>Доступний одразу</x:String>
-                            <x:String>Запланувати дату старту</x:String>
-                        </Picker.Items>
-                    </Picker>
+                    <Border Padding="10,2" Stroke="#D8D0C5" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10" BackgroundColor="#FAF8F5">
+                        <Picker x:Name="StartModePicker" Title="Доступність" BackgroundColor="Transparent"
+                                TextColor="#222222" TitleColor="#8A8175" SelectedIndex="0"
+                                SelectedIndexChanged="OnStartModeChanged">
+                            <Picker.Items>
+                                <x:String>Доступний одразу</x:String>
+                                <x:String>Запланувати дату старту</x:String>
+                            </Picker.Items>
+                        </Picker>
+                    </Border>
                     <Grid x:Name="StartDateGrid" IsVisible="False" ColumnDefinitions="*,*" ColumnSpacing="8">
                         <DatePicker x:Name="StartDatePicker" Grid.Column="0" BackgroundColor="#FFFFFF"
                                     TextColor="#222222" />
@@ -141,7 +197,12 @@
             <Border Padding="12" StrokeShape="RoundRectangle 12" StrokeThickness="0" BackgroundColor="#FFFFFF">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Обкладинка" FontAttributes="Bold" TextColor="#222222" />
-                    <Image x:Name="CoverPreview" HeightRequest="140" Aspect="AspectFill" />
+                    <Border HeightRequest="220" Stroke="#E4DDD2" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 14" BackgroundColor="#FAF8F5"
+                            Padding="6">
+                        <Image x:Name="CoverPreview" Aspect="AspectFit"
+                               HorizontalOptions="Fill" VerticalOptions="Fill" />
+                    </Border>
                     <Button Text="Обрати та завантажити фото" Clicked="OnCoverClicked"
                             BackgroundColor="#C86D51" TextColor="White" />
                 </VerticalStackLayout>

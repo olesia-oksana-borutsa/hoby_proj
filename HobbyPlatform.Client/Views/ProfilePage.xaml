@@ -8,16 +8,18 @@
              Title="Профіль"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
-             BackgroundColor="#FAF8F5">
+             Background="{StaticResource PageBackgroundBrush}">
 
     <ContentPage.Resources>
         <converters:MediaTypeToBoolConverter x:Key="MediaTypeConverter" />
     </ContentPage.Resources>
 
     <Grid RowDefinitions="Auto,*">
+        <controls:BotanicalBackgroundView Grid.RowSpan="2"
+                                          ZIndex="-1"
+                                          InputTransparent="True" />
         <controls:NavigationHeader Grid.Row="0" SelectedTab="ProfilePage" />
         <Grid Grid.Row="1">
-        <controls:DecorativeSidePattern ZIndex="-1" />
         <Grid x:Name="PageContent" MaximumWidthRequest="1140" HorizontalOptions="Center"
               RowDefinitions="Auto,*">
 

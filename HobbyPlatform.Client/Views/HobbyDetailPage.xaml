@@ -6,7 +6,7 @@
              xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.HobbyDetailPage"
              Title="Активність"
-             BackgroundColor="#FAF8F5"
+             Background="{StaticResource PageBackgroundBrush}"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
     <ContentPage.Resources>
@@ -16,15 +16,23 @@
     <Grid RowDefinitions="Auto,*">
         <controls:NavigationHeader Grid.Row="0" />
         <Grid Grid.Row="1">
-        <controls:DecorativeSidePattern ZIndex="-1" />
         <ScrollView x:Name="PageContent" MaximumWidthRequest="1140"
                     HorizontalOptions="Center">
         <VerticalStackLayout Padding="16" Spacing="14">
-            <Border Style="{StaticResource CraftCardBorderStyle}"
-                    StrokeShape="RoundRectangle 18" StrokeThickness="0" BackgroundColor="#FFFFFF">
-                <Grid RowDefinitions="220,Auto">
-                    <Image x:Name="CoverImage" Grid.Row="0" Aspect="AspectFill" />
-                    <VerticalStackLayout Grid.Row="1" Padding="16" Spacing="8">
+            <Border Style="{StaticResource CardStyle}"
+                    StrokeShape="RoundRectangle 24" StrokeThickness="1" Padding="0" BackgroundColor="#FFFFFF">
+                <Grid ColumnDefinitions="1.18*,0.82*" MinimumHeightRequest="430">
+                    <Border Grid.Column="0"
+                            Margin="12"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 18"
+                            BackgroundColor="#E7F0E9">
+                        <Image x:Name="CoverImage"
+                               Aspect="AspectFill"
+                               HorizontalOptions="Fill"
+                               VerticalOptions="Fill" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Padding="22,18,22,18" Spacing="9">
                         <Border x:Name="ActivityTypeBadge" HorizontalOptions="Start"
                                 BackgroundColor="#1B4332" StrokeThickness="0"
                                 Padding="9,4" StrokeShape="RoundRectangle 8">

@@ -14,7 +14,6 @@ public partial class AppShell : Shell
 
 		Routing.RegisterRoute("HobbyDetailPage", typeof(HobbyPlatform.Client.Views.HobbyDetailPage));
 		Routing.RegisterRoute("CourseEditorPage", typeof(HobbyPlatform.Client.Views.CourseEditorPage));
-		Routing.RegisterRoute(nameof(OnboardingPage), typeof(OnboardingPage));
 		Routing.RegisterRoute(nameof(UserPublicProfilePage), typeof(UserPublicProfilePage));
 		_routesRegistered = true;
 	}

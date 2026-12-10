@@ -8,15 +8,17 @@
              Title="Спільнота"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
-             BackgroundColor="#FAF8F5">
+             Background="{StaticResource PageBackgroundBrush}">
     <ContentPage.Resources>
         <converters:MediaTypeToBoolConverter x:Key="MediaTypeConverter" />
         <converters:InitialsConverter x:Key="InitialsConverter" />
     </ContentPage.Resources>
     <Grid RowDefinitions="Auto,*">
+        <controls:BotanicalBackgroundView Grid.RowSpan="2"
+                                          ZIndex="-1"
+                                          InputTransparent="True" />
         <controls:NavigationHeader Grid.Row="0" SelectedTab="CommunityPage" />
         <Grid Grid.Row="1">
-        <controls:DecorativeSidePattern ZIndex="-1" />
         <ScrollView x:Name="PageContent" MaximumWidthRequest="600"
                     HorizontalOptions="Center">
         <VerticalStackLayout Padding="16" Spacing="14">

@@ -4,7 +4,7 @@
              x:Class="HobbyPlatform.Client.Views.LoginPage"
              Title="Вхід"
              NavigationPage.HasNavigationBar="False"
-             BackgroundColor="#FAF8F5">
+             Background="{StaticResource PageBackgroundBrush}">
 
     <ScrollView>
         <VerticalStackLayout Padding="24,32" Spacing="16"

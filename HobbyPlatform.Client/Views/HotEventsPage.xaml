@@ -6,11 +6,13 @@
              Title="Акції та старти"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
-             BackgroundColor="#FAF8F5">
+             Background="{StaticResource PageBackgroundBrush}">
     <Grid RowDefinitions="Auto,*">
+        <controls:BotanicalBackgroundView Grid.RowSpan="2"
+                                          ZIndex="-1"
+                                          InputTransparent="True" />
         <controls:NavigationHeader Grid.Row="0" SelectedTab="HotEventsPage" />
         <Grid Grid.Row="1">
-        <controls:DecorativeSidePattern ZIndex="-1" />
         <ScrollView x:Name="PageContent" MaximumWidthRequest="1140"
                     HorizontalOptions="Center">
         <VerticalStackLayout Padding="16" Spacing="14">

@@ -2,9 +2,14 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="HobbyPlatform.Client.Views.Controls.NavigationHeader">
-    <Border Padding="0,10" BackgroundColor="#FFFFFF" Stroke="#E6E0D6" StrokeThickness="0,0,0,1">
+    <Border Padding="0,9"
+            Margin="12,8,12,6"
+            Background="#FFFFFF"
+            Stroke="{StaticResource CardBorderBrush}"
+            StrokeThickness="1"
+            StrokeShape="RoundRectangle 18">
         <Border.Shadow>
-            <Shadow Brush="#1B4332" Offset="0,2" Radius="10" Opacity="0.06" />
+            <Shadow Brush="{StaticResource PrimaryBrush}" Offset="0,4" Radius="16" Opacity="0.07" />
         </Border.Shadow>
         <Grid MaximumWidthRequest="1140" HorizontalOptions="Center"
               ColumnDefinitions="Auto,*" ColumnSpacing="22" Padding="18,0">

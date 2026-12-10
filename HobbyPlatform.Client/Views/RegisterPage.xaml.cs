@@ -66,8 +66,7 @@ public partial class RegisterPage : ContentPage
             {
                 try
                 {
-                    var shell = AppNavigator.ShowShell();
-                    await shell.GoToAsync(nameof(OnboardingPage));
+                    AppNavigator.ShowShell();
                 }
                 catch (Exception ex)
                 {

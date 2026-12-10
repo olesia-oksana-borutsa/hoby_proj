@@ -6,11 +6,13 @@
              Title="Тося — AI-Порадник хобі"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
-             BackgroundColor="#FAF8F5">
+             Background="{StaticResource PageBackgroundBrush}">
     <Grid RowDefinitions="Auto,*">
+        <controls:BotanicalBackgroundView Grid.RowSpan="2"
+                                          ZIndex="-1"
+                                          InputTransparent="True" />
         <controls:NavigationHeader Grid.Row="0" SelectedTab="AiAdvisorPage" />
         <Grid Grid.Row="1">
-            <controls:DecorativeSidePattern ZIndex="-1" />
             <Grid MaximumWidthRequest="860" HorizontalOptions="Center"
                   RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="12">
                 <Border Grid.Row="0" BackgroundColor="#FFFFFF" StrokeThickness="0"

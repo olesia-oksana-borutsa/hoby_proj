@@ -41,19 +41,7 @@ public partial class LoginPage : ContentPage
                 return;
             }
 
-            var shell = AppNavigator.ShowShell();
-            if (result.Session is { HasCompletedOnboarding: false })
-            {
-                try
-                {
-                    await shell.GoToAsync(nameof(OnboardingPage));
-                }
-                catch (Exception ex)
-                {
-                    App.LogClientException("LoginPage.NavigateToOnboarding", ex);
-                    ShowError("Не вдалося відкрити налаштування профілю. Спробуйте ще раз.");
-                }
-            }
+            AppNavigator.ShowShell();
         }
         finally
         {

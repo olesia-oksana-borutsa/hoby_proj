@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="HobbyPlatform.Client.Views.RegisterPage"
              Title="Реєстрація"
-             BackgroundColor="#FAF8F5">
+             Background="{StaticResource PageBackgroundBrush}">
 
     <ScrollView>
         <VerticalStackLayout Padding="24,32" Spacing="16"

@@ -41,6 +41,9 @@ public partial class NavigationHeader : ContentView
         button.BackgroundColor = isSelected ? Color.FromArgb("#1B4332") : Color.FromArgb("#FFFFFF");
         button.TextColor = isSelected ? Color.FromArgb("#FFFFFF") : Color.FromArgb("#1B4332");
         button.FontAttributes = isSelected ? FontAttributes.Bold : FontAttributes.None;
+        button.BorderWidth = isSelected ? 0 : 1;
+        button.BorderColor = isSelected ? Colors.Transparent : Color.FromArgb("#D7E4DA");
+        button.HeightRequest = 38;
     }
 
     private async void OnTabClicked(object? sender, EventArgs e)

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="HobbyPlatform.Client.Views.Controls.BotanicalTwig"
+             x:Name="Root"
+             WidthRequest="160"
+             HeightRequest="240"
+             InputTransparent="True"
+             CascadeInputTransparent="True">
+    <Grid WidthRequest="160"
+          HeightRequest="240"
+          InputTransparent="True"
+          CascadeInputTransparent="True">
+        <Path Aspect="Fill"
+              WidthRequest="100"
+              HeightRequest="200"
+              HorizontalOptions="Start"
+              VerticalOptions="Start"
+              Margin="20,20,0,0"
+              Data="M 0,200 Q 10,60 100,0"
+              Stroke="{Binding Tint, Source={x:Reference Root}}"
+              StrokeThickness="2"
+              StrokeLineCap="Round" />
+
+        <Path Aspect="Fill" WidthRequest="40" HeightRequest="22"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="23,182,0,0" AnchorX="0" AnchorY="0.5" Rotation="-37"
+              Data="M 0,11 C 8,0 28,0 40,11 C 28,22 8,22 0,11 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+
+        <Path Aspect="Fill" WidthRequest="40" HeightRequest="22"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="30,144,0,0" AnchorX="0" AnchorY="0.5" Rotation="-121"
+              Data="M 0,11 C 8,0 28,0 40,11 C 28,22 8,22 0,11 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+
+        <Path Aspect="Fill" WidthRequest="40" HeightRequest="22"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="50,89,0,0" AnchorX="0" AnchorY="0.5" Rotation="-18"
+              Data="M 0,11 C 8,0 28,0 40,11 C 28,22 8,22 0,11 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+
+        <Path Aspect="Fill" WidthRequest="40" HeightRequest="22"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="50,89,0,0" AnchorX="0" AnchorY="0.5" Rotation="-108"
+              Data="M 0,11 C 8,0 28,0 40,11 C 28,22 8,22 0,11 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+
+        <Path Aspect="Fill" WidthRequest="40" HeightRequest="22"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="80,44,0,0" AnchorX="0" AnchorY="0.5" Rotation="-94"
+              Data="M 0,11 C 8,0 28,0 40,11 C 28,22 8,22 0,11 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+
+        <Path Aspect="Fill" WidthRequest="40" HeightRequest="22"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="80,44,0,0" AnchorX="0" AnchorY="0.5" Rotation="-4"
+              Data="M 0,11 C 8,0 28,0 40,11 C 28,22 8,22 0,11 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+
+        <Path Aspect="Fill" WidthRequest="48" HeightRequest="26"
+              HorizontalOptions="Start" VerticalOptions="Start"
+              Margin="120,7,0,0" AnchorX="0" AnchorY="0.5" Rotation="-34"
+              Data="M 0,13 C 10,0 34,0 48,13 C 34,26 10,26 0,13 Z"
+              Fill="{Binding Tint, Source={x:Reference Root}}" />
+    </Grid>
+</ContentView>

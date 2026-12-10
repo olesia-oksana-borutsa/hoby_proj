@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
+             x:Class="HobbyPlatform.Client.Views.Controls.BotanicalBackgroundView"
+             InputTransparent="True"
+             CascadeInputTransparent="True"
+             BackgroundColor="Transparent">
+    <Grid InputTransparent="True" CascadeInputTransparent="True">
+        <Grid x:Name="LeftEdge"
+              HorizontalOptions="Start"
+              VerticalOptions="Fill"
+              WidthRequest="180"
+              Opacity="0.07"
+              IsClippedToBounds="True"
+              InputTransparent="True"
+              CascadeInputTransparent="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <controls:BotanicalTwig Grid.Row="0" Tint="{StaticResource PrimaryBrush}"
+                                    HorizontalOptions="Start" VerticalOptions="Center"
+                                    TranslationX="-30" Rotation="8" Scale="0.95" />
+            <controls:BotanicalTwig Grid.Row="1" Tint="{StaticResource Sage200Brush}"
+                                    HorizontalOptions="Start" VerticalOptions="Center"
+                                    TranslationX="-45" Rotation="-12" Scale="1.05" />
+            <controls:BotanicalTwig Grid.Row="2" Tint="{StaticResource PrimaryBrush}"
+                                    HorizontalOptions="Start" VerticalOptions="Center"
+                                    TranslationX="-25" Rotation="15" Scale="0.9" />
+            <controls:BotanicalTwig Grid.Row="3" Tint="{StaticResource Sage200Brush}"
+                                    HorizontalOptions="Start" VerticalOptions="Center"
+                                    TranslationX="-40" Rotation="-5" Scale="1.0" />
+        </Grid>
+
+        <Grid x:Name="RightEdge"
+              HorizontalOptions="End"
+              VerticalOptions="Fill"
+              WidthRequest="180"
+              Opacity="0.07"
+              IsClippedToBounds="True"
+              InputTransparent="True"
+              CascadeInputTransparent="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <controls:BotanicalTwig Grid.Row="0" Tint="{StaticResource Sage200Brush}"
+                                    HorizontalOptions="End" VerticalOptions="Center"
+                                    TranslationX="40" ScaleX="-1" ScaleY="1.0" Rotation="-10" />
+            <controls:BotanicalTwig Grid.Row="1" Tint="{StaticResource PrimaryBrush}"
+                                    HorizontalOptions="End" VerticalOptions="Center"
+                                    TranslationX="30" ScaleX="-0.9" ScaleY="0.9" Rotation="12" />
+            <controls:BotanicalTwig Grid.Row="2" Tint="{StaticResource Sage200Brush}"
+                                    HorizontalOptions="End" VerticalOptions="Center"
+                                    TranslationX="45" ScaleX="-1.05" ScaleY="1.05" Rotation="-6" />
+            <controls:BotanicalTwig Grid.Row="3" Tint="{StaticResource PrimaryBrush}"
+                                    HorizontalOptions="End" VerticalOptions="Center"
+                                    TranslationX="28" ScaleX="-0.95" ScaleY="0.95" Rotation="14" />
+        </Grid>
+    </Grid>
+</ContentView>

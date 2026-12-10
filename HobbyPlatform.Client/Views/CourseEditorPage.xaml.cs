@@ -53,59 +53,67 @@ public partial class CourseEditorPage : ContentPage
         var userId = _auth.CurrentUserId;
         if (userId is null)
             return;
-        var details = await _api.GetHobbyDetailsAsync(_hobbyId, userId.Value);
-        if (details is null)
-            return;
-        var hobby = details.Hobby;
-        if (hobby.AuthorId != userId.Value)
-            return;
-
         _isLoading = true;
-        TitleEntry.Text = hobby.Title;
-        DescriptionEditor.Text = hobby.Description;
-        CategoryPicker.SelectedItem = hobby.Category;
-        DifficultyPicker.SelectedItem = hobby.Difficulty;
-        FormatPicker.SelectedItem = hobby.Format;
-        IsOfflineSwitch.IsToggled = hobby.IsOffline;
-        _latitude = hobby.Latitude;
-        _longitude = hobby.Longitude;
-        LocationAddressEntry.Text = hobby.LocationAddress;
-        LocationAddressPanel.IsVisible = hobby.IsOffline;
-        LocationAddressPanel.Opacity = hobby.IsOffline ? 1 : 0;
-        LocationAddressPanel.TranslationY = 0;
-        CostEntry.Text = hobby.EstimatedMonthlyCost.ToString("0.##", CultureInfo.InvariantCulture);
-        DiscountEntry.Text = hobby.DiscountPercent.ToString();
-        TypePicker.SelectedItem = hobby.IsWorkshop ? "Майстер-клас" : "Курс";
-        if (hobby.StartDate.HasValue)
+        try
         {
-            StartModePicker.SelectedIndex = 1;
-            StartDatePicker.Date = hobby.StartDate.Value.ToLocalTime().Date;
-            StartTimePicker.Time = hobby.StartDate.Value.ToLocalTime().TimeOfDay;
-        }
-        else
-        {
-            StartModePicker.SelectedIndex = 0;
-        }
-        _coverUrl = hobby.CoverImageUrl ?? hobby.ImageUrl;
-        CoverPreview.Source = CreateImageSource(_coverUrl);
-        _steps.Clear();
-        foreach (var task in hobby.Tasks)
-            _steps.Add(new HobbyTaskDto
+            var details = await _api.GetHobbyDetailsAsync(_hobbyId, userId.Value);
+            var hobby = details?.Hobby;
+            if (hobby is null)
+                return;
+            if (hobby.AuthorId != userId.Value)
+                return;
+
+            PageTitleLabel.Text = "Редагувати активність";
+            Title = hobby.IsWorkshop ? "Редагування майстер-класу" : "Редагування курсу";
+            TitleEntry.Text = hobby.Title;
+            DescriptionEditor.Text = hobby.Description;
+            CategoryPicker.SelectedItem = hobby.Category;
+            DifficultyPicker.SelectedItem = GetDifficultyLabel(hobby.Difficulty);
+            FormatPicker.SelectedItem = GetFormatLabel(hobby.Format);
+            IsOfflineSwitch.IsToggled = hobby.IsOffline;
+            _latitude = hobby.Latitude;
+            _longitude = hobby.Longitude;
+            LocationAddressEntry.Text = hobby.LocationAddress;
+            LocationAddressPanel.IsVisible = hobby.IsOffline;
+            LocationAddressPanel.Opacity = hobby.IsOffline ? 1 : 0;
+            LocationAddressPanel.TranslationY = 0;
+            CostEntry.Text = hobby.EstimatedMonthlyCost.ToString("0.##", CultureInfo.InvariantCulture);
+            DiscountEntry.Text = hobby.DiscountPercent.ToString();
+            TypePicker.SelectedItem = hobby.IsWorkshop ? "Майстер-клас" : "Курс";
+            if (hobby.StartDate.HasValue)
             {
-                Id = task.Id,
-                Title = task.Title,
-                Description = task.Description,
-                DetailedInstructions = task.DetailedInstructions,
-                MediaUrl = task.MediaUrl,
-                MediaType = task.MediaType,
-                OrderIndex = task.OrderIndex,
-                XpReward = task.XpReward
-            });
-        StepsCollectionView.ItemsSource = null;
-        StepsCollectionView.ItemsSource = _steps;
-        _isLoading = false;
-        UpdateActivityTypeForm();
-        UpdateXpLimitIndicator();
+                StartModePicker.SelectedIndex = 1;
+                StartDatePicker.Date = hobby.StartDate.Value.ToLocalTime().Date;
+                StartTimePicker.Time = hobby.StartDate.Value.ToLocalTime().TimeOfDay;
+            }
+            else
+            {
+                StartModePicker.SelectedIndex = 0;
+            }
+            _coverUrl = hobby.CoverImageUrl ?? hobby.ImageUrl;
+            CoverPreview.Source = CreateImageSource(_coverUrl);
+            _steps.Clear();
+            foreach (var task in hobby.Tasks)
+                _steps.Add(new HobbyTaskDto
+                {
+                    Id = task.Id,
+                    Title = task.Title,
+                    Description = task.Description,
+                    DetailedInstructions = task.DetailedInstructions,
+                    MediaUrl = task.MediaUrl,
+                    MediaType = task.MediaType,
+                    OrderIndex = task.OrderIndex,
+                    XpReward = task.XpReward
+                });
+            StepsCollectionView.ItemsSource = null;
+            StepsCollectionView.ItemsSource = _steps;
+        }
+        finally
+        {
+            _isLoading = false;
+            UpdateActivityTypeForm();
+            UpdateXpLimitIndicator();
+        }
     }
 
     private void OnActivityTypeChanged(object? sender, EventArgs e)
@@ -503,9 +511,39 @@ public partial class CourseEditorPage : ContentPage
         return errors.Count == 0 ? null : string.Join(Environment.NewLine, errors);
     }
 
-    private static ImageSource? CreateImageSource(string? imageUrl) =>
-        Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) &&
-        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-            ? ImageSource.FromUri(uri)
-            : null;
+    private static string GetDifficultyLabel(string? difficulty) =>
+        difficulty?.ToLowerInvariant() switch
+        {
+            "beginner" or "початковий" => "Початковий",
+            "intermediate" or "середній" => "Середній",
+            "advanced" or "просунутий" => "Просунутий",
+            _ => "Початковий"
+        };
+
+    private static string GetFormatLabel(string? format) =>
+        format?.ToLowerInvariant() switch
+        {
+            "online" or "онлайн" => "Онлайн",
+            "offline" or "офлайн" => "Офлайн",
+            "individual" or "індивідуально" => "Індивідуально",
+            "group" or "у групі" => "У групі",
+            _ => "Онлайн"
+        };
+
+    private static ImageSource? CreateImageSource(string? imageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl))
+            return null;
+
+        if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var absoluteUri) &&
+            (absoluteUri.Scheme == Uri.UriSchemeHttp ||
+             absoluteUri.Scheme == Uri.UriSchemeHttps))
+            return ImageSource.FromUri(absoluteUri);
+
+        if (Uri.TryCreate($"http://localhost:5210/{imageUrl.TrimStart('/')}",
+                UriKind.Absolute, out var localUri))
+            return ImageSource.FromUri(localUri);
+
+        return null;
+    }
 }

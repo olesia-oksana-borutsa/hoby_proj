@@ -4,13 +4,15 @@
              xmlns:controls="clr-namespace:HobbyPlatform.Client.Views.Controls"
              x:Class="HobbyPlatform.Client.Views.CraftMapPage"
              Title="Мапа крафту"
-             BackgroundColor="#FAF8F5"
+             Background="{StaticResource PageBackgroundBrush}"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
     <Grid RowDefinitions="Auto,*">
+        <controls:BotanicalBackgroundView Grid.RowSpan="2"
+                                          ZIndex="-1"
+                                          InputTransparent="True" />
         <controls:NavigationHeader Grid.Row="0" SelectedTab="CraftMapPage" />
         <Grid Grid.Row="1">
-            <controls:DecorativeSidePattern ZIndex="-1" />
             <ScrollView x:Name="PageContent">
                 <VerticalStackLayout MaximumWidthRequest="1140" HorizontalOptions="Center"
                                      Padding="20" Spacing="18">
