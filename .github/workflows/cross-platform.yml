@@ -24,9 +24,9 @@ jobs:
       - name: Install MAUI workloads
         run: dotnet workload install maui-windows maui-android
       - name: Build Windows client
-        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj --configuration Release --framework net10.0-windows10.0.19041.0
+        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -p:TargetFrameworks=net10.0-windows10.0.19041.0
       - name: Build Android client
-        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj --configuration Release --framework net10.0-android
+        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -p:TargetFrameworks=net10.0-android
 
   build-client-macos:
     runs-on: macos-latest
@@ -38,6 +38,6 @@ jobs:
       - name: Install MAUI workloads
         run: dotnet workload install maui-maccatalyst maui-ios
       - name: Build macOS client
-        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj --configuration Release --framework net10.0-maccatalyst -p:EnableCodeSigning=false
+        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -p:TargetFrameworks=net10.0-maccatalyst -p:EnableCodeSigning=false
       - name: Build iOS client
-        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj --configuration Release --framework net10.0-ios -p:EnableCodeSigning=false
+        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -p:TargetFrameworks=net10.0-ios -p:EnableCodeSigning=false
