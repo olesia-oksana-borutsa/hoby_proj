@@ -38,6 +38,6 @@ jobs:
       - name: Install MAUI workloads
         run: dotnet workload install maui-maccatalyst maui-ios maui-android
       - name: Build macOS client
-        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -f net10.0-maccatalyst -p:EnableCodeSigning=false
+        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -f net10.0-maccatalyst -p:EnableCodeSigning=false -p:ValidateXcodeVersion=false
       - name: Build iOS client
-        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -f net10.0-ios -p:EnableCodeSigning=false
+        run: dotnet build HobbyPlatform.Client/HobbyPlatform.Client.csproj -c Release -f net10.0-ios -p:EnableCodeSigning=false -p:ValidateXcodeVersion=false
