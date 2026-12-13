@@ -132,11 +132,21 @@ public partial class App : Application
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		Page root = _auth.IsLoggedIn
-			? new AppShell()
-			: CreateLoginNavigation();
+		var window = new Window(CreateLoginNavigation());
+		_ = RestoreSessionAsync(window);
+		return window;
+	}
 
-		return new Window(root);
+	private async Task RestoreSessionAsync(Window window)
+	{
+		if (!await _auth.ValidateSessionAsync())
+			return;
+
+		MainThread.BeginInvokeOnMainThread(() =>
+		{
+			var shell = new AppShell();
+			window.Page = shell;
+		});
 	}
 
 	internal static NavigationPage CreateLoginNavigation()

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <rect x="0" y="0" width="456" height="456" fill="#512BD4" />
+<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
+    <rect width="456" height="456" rx="96" fill="#1B4332"/>
+    <circle cx="228" cy="228" r="154" fill="#2D6A4F"/>
+    <path d="M228 334C228 334 116 284 136 176C146 122 202 104 228 122C254 104 310 122 320 176C340 284 228 334 228 334Z" fill="#F7F4EC"/>
+    <path d="M228 306C226 252 228 202 228 146M228 252C194 222 164 202 132 192M228 224C260 196 290 176 316 162" fill="none" stroke="#74A68A" stroke-width="18" stroke-linecap="round"/>
 </svg>

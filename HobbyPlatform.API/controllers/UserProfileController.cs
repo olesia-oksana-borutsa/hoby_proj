@@ -180,6 +180,14 @@ public class UserProfileController : ControllerBase
                 .ToList()
         }).ToList();
 
+        foreach (var hobby in hobbies)
+        {
+            if (!hobby.IsCourse && !hobby.IsWorkshop && hobby.StartDate.HasValue)
+            {
+                hobby.IsWorkshop = true;
+            }
+        }
+
         return Ok(new UserPublicProfileDto
         {
             UserId = user.Id,

@@ -22,6 +22,34 @@ namespace HobbyPlatform.API.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("HobbyPlatform.Shared.Entities.DirectMessageEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("ReceiverId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceiverId", "SenderId", "CreatedAt");
+
+                    b.HasIndex("SenderId", "ReceiverId", "CreatedAt");
+
+                    b.ToTable("DirectMessages");
+                });
+
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.HobbyCommentEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -134,34 +162,6 @@ namespace HobbyPlatform.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Hobbies");
-                });
-
-            modelBuilder.Entity("HobbyPlatform.Shared.Entities.DirectMessageEntity", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<Guid>("ReceiverId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid>("SenderId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ReceiverId", "SenderId", "CreatedAt");
-
-                    b.HasIndex("SenderId", "ReceiverId", "CreatedAt");
-
-                    b.ToTable("DirectMessages");
                 });
 
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.HobbyRatingEntity", b =>
@@ -313,6 +313,12 @@ namespace HobbyPlatform.API.Migrations
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("SessionExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SessionTokenHash")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("TotalXp")
                         .HasColumnType("int");
 
@@ -341,26 +347,6 @@ namespace HobbyPlatform.API.Migrations
                     b.ToTable("FavoriteHobbies");
                 });
 
-            modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserHobbySubscriptionEntity", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid>("HobbyId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<DateTime>("SubscribedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("char(36)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("HobbySubscriptions");
-                });
-
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserFollowEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -384,6 +370,26 @@ namespace HobbyPlatform.API.Migrations
                         .IsUnique();
 
                     b.ToTable("UserFollows");
+                });
+
+            modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserHobbySubscriptionEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("HobbyId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("SubscribedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HobbySubscriptions");
                 });
 
             modelBuilder.Entity("HobbyPlatform.Shared.Entities.UserMediaEntity", b =>

@@ -23,7 +23,8 @@
                     <Grid ColumnDefinitions="52,*" ColumnSpacing="12">
                         <Border WidthRequest="52" HeightRequest="52" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 26" BackgroundColor="#E9F2EC">
-                            <Label Text="✨" FontSize="25" HorizontalOptions="Center" VerticalOptions="Center"/>
+                            <Label Text="✨" FontSize="25"
+                                   HorizontalOptions="Center" VerticalOptions="Center"/>
                         </Border>
                         <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
                             <Label Text="Тося — AI-Порадник хобі" FontSize="22" FontAttributes="Bold" TextColor="#1B4332"/>

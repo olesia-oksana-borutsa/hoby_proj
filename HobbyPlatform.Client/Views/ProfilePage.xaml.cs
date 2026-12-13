@@ -229,9 +229,16 @@ public partial class ProfilePage : ContentPage
         if (userId is null)
             return;
 
-        var created = await _api.GetCreatedHobbiesAsync(userId.Value);
-        CreatedCoursesCollectionView.ItemsSource = created.Where(h => h.IsCourse).ToList();
-        WorkshopCoursesCollectionView.ItemsSource = created.Where(h => h.IsWorkshop).ToList();
+        var stats = await _api.GetProgressStatsAsync(userId.Value);
+        if (stats is not null)
+        {
+            StatsTasksLabel.Text = stats.CompletedTasks.ToString();
+            LevelLabel.Text = $"Рівень {Math.Max(stats.Level, 1)}";
+            XpProgress.Progress = stats.ProgressToNextLevel;
+            XpLabel.Text = $"{stats.TotalXp} XP";
+        }
+
+        await LoadCreatedActivitiesAsync(userId.Value);
         var subscribed = await _api.GetSubscribedHobbiesAsync(userId.Value);
         SubscribedCoursesCollectionView.ItemsSource = subscribed;
         SubscribedTabCollectionView.ItemsSource = subscribed;
@@ -239,17 +246,23 @@ public partial class ProfilePage : ContentPage
         _communityPosts = await _api.GetUserCommunityPostsAsync(userId.Value, userId.Value);
         CommunityPostsCollectionView.ItemsSource = _communityPosts;
         PromoCodesCollectionView.ItemsSource = await _api.GetUserPromoCodesAsync(userId.Value);
-
-        var stats = await _api.GetProgressStatsAsync(userId.Value);
-        if (stats is not null)
-        {
-            StatsTasksLabel.Text = stats.CompletedTasks.ToString();
-            XpProgress.Progress = stats.ProgressToNextLevel;
-            XpLabel.Text = $"{stats.TotalXp} XP";
-        }
     }
 
-    private void OnProfileTabCourses(object? sender, EventArgs e)
+    private async Task LoadCreatedActivitiesAsync(Guid userId)
+    {
+        var created = await _api.GetCreatedHobbiesAsync(userId);
+        var courses = created.Where(h => h.IsCourse).ToList();
+        var workshops = created
+            .Where(h => h.IsWorkshop || (!h.IsCourse && h.StartDate.HasValue))
+            .ToList();
+
+        CreatedCoursesCollectionView.ItemsSource = null;
+        WorkshopCoursesCollectionView.ItemsSource = null;
+        CreatedCoursesCollectionView.ItemsSource = courses;
+        WorkshopCoursesCollectionView.ItemsSource = workshops;
+    }
+
+    private async void OnProfileTabCourses(object? sender, EventArgs e)
     {
         SetActiveProfileTab(CoursesTabButton);
         CourseTabBlock.IsVisible = true;
@@ -257,9 +270,11 @@ public partial class ProfilePage : ContentPage
         CommunityPostsTabBlock.IsVisible = false;
         GalleryTabBlock.IsVisible = false;
         SubscribedTabBlock.IsVisible = false;
+        if (_auth.CurrentUserId is { } userId)
+            await LoadCreatedActivitiesAsync(userId);
     }
 
-    private void OnProfileTabWorkshops(object? sender, EventArgs e)
+    private async void OnProfileTabWorkshops(object? sender, EventArgs e)
     {
         SetActiveProfileTab(WorkshopsTabButton);
         CourseTabBlock.IsVisible = false;
@@ -267,6 +282,8 @@ public partial class ProfilePage : ContentPage
         CommunityPostsTabBlock.IsVisible = false;
         GalleryTabBlock.IsVisible = false;
         SubscribedTabBlock.IsVisible = false;
+        if (_auth.CurrentUserId is { } userId)
+            await LoadCreatedActivitiesAsync(userId);
     }
 
     private void OnProfileTabPosts(object? sender, EventArgs e)
@@ -461,7 +478,7 @@ public partial class ProfilePage : ContentPage
         if (!confirmed)
             return;
 
-        _auth.Logout();
+        await _auth.LogoutAsync();
         AppNavigator.ShowLogin();
     }
 

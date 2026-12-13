@@ -24,7 +24,10 @@ public class ProgressController : ControllerBase
         if (user == null)
             return NotFound(new { message = "Користувача не знайдено" });
         var completedTasks = await _context.UserProgresses
-            .CountAsync(p => p.UserId == userId && p.IsCompleted);
+            .Where(p => p.UserId == userId && p.IsCompleted)
+            .Select(p => p.TaskId)
+            .Distinct()
+            .CountAsync();
         return Ok(new
         {
             level = user.Level,

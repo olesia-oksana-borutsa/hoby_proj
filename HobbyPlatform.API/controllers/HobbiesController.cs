@@ -684,6 +684,13 @@ public class HobbiesController : ControllerBase
         var hobbies = await _context.Hobbies.Include(h => h.Tasks)
             .Where(h => h.AuthorId == userId)
             .ToListAsync();
+        foreach (var hobby in hobbies)
+        {
+            if (!hobby.IsCourse && !hobby.IsWorkshop && hobby.StartDate.HasValue)
+            {
+                hobby.IsWorkshop = true;
+            }
+        }
         return Ok(hobbies);
     }
 

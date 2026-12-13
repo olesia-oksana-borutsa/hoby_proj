@@ -18,6 +18,10 @@ public class UserEntity
     public int TotalXp { get; set; } = 0;
     public int Level { get; set; } = 1;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    [JsonIgnore]
+    public string? SessionTokenHash { get; set; }
+    [JsonIgnore]
+    public DateTime? SessionExpiresAt { get; set; }
 
     public UserOnboardingEntity? Onboarding { get; set; }
     public ICollection<UserProgressEntity> Progresses { get; set; } = new List<UserProgressEntity>();
