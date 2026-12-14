@@ -29,7 +29,7 @@ _cloudinary.Api.Secure = true;
     }
     // Завантаження фото або відео в галерею
     [HttpPost("upload")]
-    [RequestSizeLimit(100_000_000)] // Дозволяємо відео до 100 МБ
+    [RequestSizeLimit(100_000_000)]
     public async Task<ActionResult<UserMediaDto>> UploadMedia(
         [FromForm] IFormFile file,
         [FromQuery] Guid? userId,
@@ -193,7 +193,6 @@ _cloudinary.Api.Secure = true;
         return Ok(items);
     }
 
-    // Видалення медіафайлу
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteMedia(Guid id)
     {
